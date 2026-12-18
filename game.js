@@ -15,7 +15,7 @@ const paths={
 const icon=k=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[k]}"/></svg>`;
 const button=(act,html,cls='ghost')=>`<button class="${cls}" data-action="${act}">${html}</button>`;
 const key='salt.episode1.v1';
-const data={trail:[],slots:[null,null,null],photos:[],ends:[],music:false,snow:true};
+const data={trail:[],slots:[null,null,null],photos:[],ends:[],music:false,snow:true,motion:true,effects:null};
 let playing=false,canSave=true;
 function validTrail(t){return Array.isArray(t)&&t.length>0&&t.every(entry=>{
   if(!Array.isArray(entry))return false;
@@ -29,6 +29,8 @@ try{
   data.photos=Object.keys(album).filter(k=>saved?.photos?.includes(k));
   data.ends=Object.keys(endings).filter(k=>saved?.ends?.includes(k));
   data.music=saved?.music===true;data.snow=saved?.snow!==false;
+  data.motion=saved?.motion!==false;
+  if(typeof saved?.effects==='boolean')data.effects=saved.effects;
 }catch{canSave=false}
 const photoCount=Object.keys(album).length;
 const visibleEnds=()=>Object.keys(endings).filter(id=>id!=='shift'||data.ends.includes(id));
@@ -37,34 +39,18 @@ const current=()=>data.trail.at(-1);
 const flags=()=>Object.fromEntries(data.trail.map(([id])=>[id,true]));
 const resolve=(x,state)=>typeof x==='function'?x(state):x;
 const remember=(list,item)=>{if(!list.includes(item))list.push(item)};
-function paint(art){
-  const box=$('#picture');
-  if(box.dataset.art!==art){
-    box.dataset.art=art;
-    const img=new Image();img.alt='';img.src=`art/${art}.webp`;
-    img.onload=()=>{if(box.dataset.art===art)box.replaceChildren(img)};
-  }
-  $('#flakes').hidden=!data.snow||!['poster','snow','adate','ddate','stop','ndate','bella','friends'].includes(art);
-}
 for(let i=0;i<38;i++){
   const snow=document.createElement('i');const r=1+Math.random()*3;
   snow.style.cssText=`width:${r}px;height:${r}px;left:${Math.random()*110}%;opacity:${Math.random()*.6+.22};animation-duration:${8+Math.random()*11}s;animation-delay:-${Math.random()*20}s`;
   $('#flakes').append(snow);
 }
-function setSound(){
-  $('#music').innerHTML=icon(data.music?'music':'mute');
-  $('#music').setAttribute('aria-pressed',String(data.music));
-  if(!data.music||document.hidden){music.pause();return}
-  music.volume=.42;
-  music.play().catch(e=>{if(e.name!=='AbortError'){data.music=false;setSound();save()}});
-}
-$('#music').onclick=()=>{data.music=!data.music;setSound();save()};
+$('#music').onclick=()=>{data.music=!data.music;setSound(true);save()};
 $('#menu').innerHTML=icon('menu');$('#menu').onclick=menu;
-document.addEventListener('visibilitychange',setSound);
+document.addEventListener('visibilitychange',()=>setSound());
 function render(){
   main.classList.toggle('reading',playing);
   if(!playing){
-    paint('poster');
+    paint('poster');score('');
     $('#when').innerHTML=`${icon('pin')} Уфа`;
     page.innerHTML=`<div class="home"><div class="kicker">Эпизод 01</div><h1>Сальтимбокка</h1>
     <svg class="flourish" viewBox="0 0 295 30" aria-hidden="true"><path d="M4 23 Q95 2 225 10 Q240 12 249 19 C232 0 253 -1 255 12 C265 -7 278 0 250 23 Q269 13 291 15"/></svg>
@@ -76,7 +62,7 @@ function render(){
 }
 function renderStory(){
   const [id,i]=current(),s=scenes[id],state=flags();
-  paint(s.art);remember(data.photos,s.art);
+  paint(s.art,id,i);score(id);remember(data.photos,s.art);
   $('#when').innerHTML=`<button class="round" data-action="phone" aria-label="Телефон Амира и календарь">${icon('phone')}</button><button class="date" data-action="calendar"><span>${s.date}<small>${s.place}</small></span></button>`;
   if(i===s.lines.length){
     remember(data.ends,id);
@@ -107,6 +93,7 @@ function step(index){
     data.trail.push([resolve(to,flags()),0]);
   }
   render();
+  if(current()[0]!==id)effect(current()[0]);
 }
 function show(title,html){
   panel.innerHTML=`<div class="paneltop"><h2 id="title">${title}</h2><button class="round" aria-label="Закрыть" data-action="close">${icon('close')}</button></div>`+html;
@@ -114,7 +101,7 @@ function show(title,html){
   else panel.querySelector('.round').focus({preventScroll:true});
   modal.scrollTop=0;
 }
-function menu(){show('Меню',(playing?button('phone',icon('phone')+'Телефон и календарь'):'')+(current()||data.slots.some(Boolean)?button('slots','Сохранения'):'')+button('album',icon('album')+'Альбом и финалы')+button('snow',data.snow?'Выключить снег':'Включить снег')+button('info','Об игре')+(playing?button('home','На главный экран'):'')+(current()?button('restart','Начать заново'):'')+`<span class="quiet">${canSave?'Прогресс сохраняется в этом браузере.':'Сохранение недоступно. Не закрывай вкладку.'}</span>`)}
+function menu(){show('Меню',(playing?button('phone',icon('phone')+'Телефон и календарь'):'')+(current()||data.slots.some(Boolean)?button('slots','Сохранения'):'')+button('album',icon('album')+'Альбом и финалы')+button('settings','Звук и движение')+button('info','Об игре')+(playing?button('home','На главный экран'):'')+(current()?button('restart','Начать заново'):'')+`<span class="quiet">${canSave?'Прогресс сохраняется в этом браузере.':'Сохранение недоступно. Не закрывай вкладку.'}</span>`)}
 function gallery(){
   const pics=Object.entries(album).map(([id,title])=>data.photos.includes(id)?button('view:'+id,`<img src="art/${id}.webp" alt="${title}">`,'thumb'):`<button disabled class="thumb" aria-label="Снимок не открыт">${icon('lock')}</button>`).join('');
   const ends=visibleEnds().map((id,i)=>data.ends.includes(id)?`<div class="unlocked">${icon('heart')}${endings[id]}</div>`:`<div class="unlocked locked">${icon('lock')}Финал ${i+1}</div>`).join('');
@@ -127,15 +114,21 @@ function act(a){
   if(a==='calendar')return calendar();
   if(a.startsWith('thread:'))return thread(a.slice(7));
   if(/^(store|storeNow|load|restore):[012]$/.test(a))return slotAction(a.split(':')[0],Number(a.at(-1)));
-  if(a==='snow'){data.snow=!data.snow;save();paint($('#picture').dataset.art);return menu()}
+  if(a==='settings')return soundMenu();
+  if(['snow','motion','track','effects'].includes(a)){
+    if(a==='track'){data.music=!data.music;setSound(true)}
+    else if(a==='effects'){data.effects=!effectsOn();setSound(true);if(data.effects)effect('night')}
+    else {data[a]=!data[a];refreshMotion()}
+    save();soundMenu();panel.querySelector('[data-action='+a+']').focus({preventScroll:true});return;
+  }
   if(a==='album')return gallery();
   if(a.startsWith('view:')){const id=a.slice(5);return show(album[id],`<img class="full" src="art/${id}.webp" alt="${album[id]}">`+button('album','Назад в альбом'))}
-  if(a==='info')return show('Сальтимбокка · 0.2','<p>Уфа, декабрь. Ты — Амир, студент третьего курса Башмеда. До олимпиады неделя. С кем её провести и что рассказать друзьям, решать тебе.</p><p>Касайся иллюстрации, чтобы читать дальше. В моменты выбора нажми на свой ответ. Кнопка «Назад» отменяет ход. Коснись даты, чтобы увидеть планы, или телефона, чтобы перечитать переписку. В меню есть три слота сохранения.</p><p>По первому тому ранобэ Амицу Кавусаро «Почему моя обычная студенческая жизнь превратилась в Сальтимбокку?». Свидания и финалы — альтернативные события.</p><p>Иллюстрации на основе обложки тома · Nano Banana 2. Музыка — «Декабрь в Затоне».</p>'+button('close','Понятно','primary'));
+  if(a==='info')return show('Сальтимбокка · 0.3','<p>Уфа, декабрь. Ты — Амир, студент третьего курса Башмеда. До олимпиады неделя. С кем её провести и что рассказать друзьям, решать тебе.</p><p>Касайся иллюстрации, чтобы читать дальше. В моменты выбора нажми на свой ответ. Кнопка «Назад» отменяет ход. Коснись даты, чтобы увидеть планы, или телефона, чтобы перечитать переписку. В меню есть три слота сохранения.</p><p>По первому тому ранобэ Амицу Кавусаро «Почему моя обычная студенческая жизнь превратилась в Сальтимбокку?». Свидания и финалы — альтернативные события.</p><p>Иллюстрации на основе обложки тома · Nano Banana 2. Оригинальная музыка: «Декабрь в Затоне», «Большая перемена», «Под гирляндами», «Сто вопросов».</p>'+button('close','Понятно','primary'));
   if(a==='restart')return show('Сначала?',`<p>Текущее прохождение сбросится. Иллюстрации и финалы останутся в альбоме.</p>${button('new','Начать заново','primary')}${button('close','Отмена')}`);
   modal.close();
   if(a==='close')return;
   if(a==='home')playing=false;
-  if(a==='play'||a==='new'){playing=true;if(a==='new'||!current())data.trail=[['start',0]];if(data.music)setSound()}
+  if(a==='play'||a==='new'){playing=true;if(a==='new'||!current())data.trail=[['start',0]];setSound(true)}
   if(a==='next')return step();
   if(a.startsWith('pick'))return step(Number(a.at(-1)));
   if(a==='back'&&data.trail.length>1)data.trail.pop();

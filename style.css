@@ -6,7 +6,27 @@ body::before{content:'';position:fixed;inset:0;background:linear-gradient(#0d122
 main{width:min(100%,520px);height:100vh;height:100dvh;min-height:535px;display:flex;flex-direction:column;isolation:isolate;overflow:hidden;position:relative;background:var(--ink);box-shadow:0 12px 90px #070d27a6}
 @media (min-width:560px) and (min-height:740px){main{height:min(95dvh,950px);width:min(54dvh,490px);border-radius:28px;outline:1px solid #fff3}}
 #picture,.shade,#flakes,#picture img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1;overflow:hidden}
-#picture img{object-fit:cover;object-position:50% 34%;animation:arrive .65s ease both}
+#picture img{object-fit:cover;object-position:50% 34%;z-index:auto}
+#picture>img,.set{animation:arrive .48s ease both}
+.set,.figure{position:absolute;inset:0}
+.figure{transform-origin:50% 26%}
+.figure:not([data-actor=lecture]){--zoom:1.26;--shift:7%;transform:translateY(var(--shift)) scale(var(--zoom))}
+.figure[data-actor=amina]{transform-origin:74% 26%}
+.figure[data-actor=bella]{transform-origin:50% 25%}
+.figure :is(.happy,.shy,.blink){opacity:0}
+.figure :is(.happy,.shy){transition:opacity .17s ease-out}
+.set[data-mood=happy] .happy,.set[data-mood=shy] .shy{opacity:1}
+@media (prefers-reduced-motion:no-preference){
+ main:not(.still) .figure:not([data-actor=lecture]){animation:breathe 4.7s ease-in-out infinite}
+ main:not(.still) .figure .blink{animation:blink 8.6s linear infinite}
+ main:not(.still) .figure[data-actor=lecture]{animation:drift 10s ease-in-out infinite}
+}
+@keyframes breathe{50%{transform:translateY(calc(var(--shift) - .42%)) scale(var(--zoom),calc(var(--zoom) + .007))}}
+@keyframes drift{50%{transform:scale(1.015)}}
+@keyframes blink{0%,30%,32.7%,87%,89.7%,100%{opacity:0}30.65%,31.95%,87.65%,88.95%{opacity:1}}
+main.still *{animation:none!important;transition:none!important}main.still #flakes{display:none}
+main:has(dialog[open]) :is(.figure,.blink,#flakes i){animation-play-state:paused!important}
+.setting{justify-content:space-between}.setting span{font-size:14px;color:#c5c6db}.setting[aria-pressed=true] span{color:var(--rose)}
 #flakes i{position:absolute;top:-8%;border-radius:50%;background:white;box-shadow:0 0 6px #ffffff90;animation:fall linear infinite}
 @keyframes arrive{from{opacity:0;transform:scale(1.045)}to{opacity:1;transform:none}}
 @keyframes fall{from{transform:translate(0,-5vh)}to{transform:translate(-45px,120vh)}}
@@ -63,4 +83,7 @@ dialog:modal,dialog::backdrop{overscroll-behavior:contain}dialog::backdrop{overf
 @media (max-width:365px){header{padding-inline:10px;gap:6px}#when{gap:7px}.date small{font-size:11px}dialog{padding:15px}}
 @media (max-height:690px){.chat .bubble{font-size:15px;padding:9px 14px}.inbox .contact{padding:5px 9px}.inbox p{min-height:0}.inbox .avatar{height:36px;width:36px}.choice{gap:7px}.opt{padding-block:10px}}
 @media (max-height:520px) and (orientation:landscape){header{right:58%;flex-wrap:wrap}#when{gap:6px}.inbox p{margin-top:6px}.inbox .choice{margin:7px 0 0}.inbox .foot{margin-top:0}}
+@media(max-height:740px) and (orientation:portrait){.figure:not([data-actor=lecture]){--shift:12%}}
+@media(max-height:615px) and (orientation:portrait){.figure:not([data-actor=lecture]){--shift:17%;--zoom:1.18}}
+@media(max-height:520px) and (orientation:landscape){.figure:not([data-actor=lecture]){--shift:11%;--zoom:1.45}#picture .figure:not([data-actor=lecture]) img{object-fit:contain}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}#flakes{display:none}}

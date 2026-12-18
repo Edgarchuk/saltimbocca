@@ -45,7 +45,7 @@ function thread(name){
 function calendar(){
   const [id]=current(),today=parseInt(scenes[id].date,10), f=flags();
   const days=['Пн','Вт','Ср','Чт','Пт','Сб','Вс','Пн'];
-  const agenda=['Объявление олимпиады','Свободный вечер',f.print?'Копицентр с Настей':f.cake?'Кофейня с Камилой':f.duo?'Прогулка с Эдгаром':'После пар',
+  const agenda=['Объявление олимпиады',f.mandarin?'Обед в столовой · свободный вечер':'Свободный вечер',f.print?'Копицентр с Настей':f.cake?'Кофейня с Камилой':f.duo?'Прогулка с Эдгаром':'После пар',
     'Вечер дома','Остановка в Затоне',f.meet?'Библиотека с Аделиной':f.ride?'Выходной':'Планы на выходные','Накануне теста','Олимпиада · 09:00'];
   const plans=f.tree?'Ёлочный базар с Настей':f.reserve?'Кофейня с Камилой':f.club?'Клуб с Эдгаром':f.honest?'Каток с Аделиной':'';
   if(plans)agenda[7]+=`<small>${plans}${f.shift?' · перенесено':''}</small>`;
@@ -73,7 +73,7 @@ function slotAction(action,n){
     return;
   }
   if(action==='restore'){
-    data.trail=occupied.slice();playing=true;modal.close();render();if(data.music)setSound();
+    data.trail=occupied.slice();playing=true;modal.close();render();setSound(true);
   }else{
     data.slots[n]=data.trail.slice();save();
     slots(canSave?`Слот ${n+1} сохранён.`:'Сохранение доступно только до закрытия страницы.');
