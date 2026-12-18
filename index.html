@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#10162e">
+<title>Сальтимбокка · Три тысячи вопросов</title>
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="style.css">
+<link rel="preload" href="art/poster.webp" as="image">
+<link rel="preload" href="Caveat.woff2" as="font" type="font/woff2" crossorigin>
+</head>
+<body>
+<main>
+  <div id="picture" aria-hidden="true"><img src="art/poster.webp" alt=""></div>
+  <div id="flakes" aria-hidden="true"></div><div class="shade"></div>
+  <header><div id="when"></div><button id="music" class="round" aria-label="Музыка" aria-pressed="false"></button><button id="menu" class="round" aria-label="Меню"></button></header>
+  <section id="page"></section>
+  <dialog aria-labelledby="title"><div id="panel"></div></dialog>
+  <audio loop preload="none" src="december.mp3"></audio>
+</main>
+<script src="story.js"></script>
+<script src="game.js"></script>
+</body></html>
