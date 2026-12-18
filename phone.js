@@ -24,9 +24,10 @@ function conversations(){
     visit(state,entry);
     const [id,i]=entry,s=scenes[id],name=threadName(s,state,i);
     if(!name||!s.lines[i])continue;
-    const [who,line,,mode]=s.lines[i];
-    if(who==='Амир'&&resolve(mode,state)!=='message')continue;
-    append(name,who==='Она'?name:who,resolve(line,state),s.date);
+    for(const [who,text,,mode] of linesAtStep(s.lines[i])){
+      if(who==='Амир'&&resolve(mode,state)!=='message')continue;
+      append(name,who==='Она'?name:who,resolve(text,state),s.date);
+    }
   }
   return threads;
 }
@@ -87,8 +88,9 @@ function contacts(s){return s.next.map(([name],i)=>button('pick'+i,(name==='Ос
 function thread(name){
   const messages=conversations().get(name);
   if(!messages)return phone();
-  show(name,`<div class="chat log">${transcript(messages)}</div>`+button('phone',icon('back')+'Переписки'));
-  modal.scrollTop=modal.scrollHeight;
+  show(name,`<div class="chat log" role="region" aria-labelledby="title" tabindex="0">${transcript(messages)}</div>`+button('phone',icon('back')+'Переписки'));
+  const log=panel.querySelector('.log');
+  log.scrollTop=log.scrollHeight;
 }
 function calendar(){
   const [id]=current(),today=parseInt(scenes[id].date,10), f=flags();

@@ -77,7 +77,10 @@ dialog:modal,dialog::backdrop{overscroll-behavior:contain}dialog::backdrop{overf
 .contact{width:100%;padding:8px 10px 8px 8px;display:flex;background:#ffffff09;border:1px solid #ffffff24;border-radius:17px;text-align:left;justify-content:start;font-size:15px;gap:12px}
 .contact .avatar{width:43px;height:43px;border-radius:50%;object-fit:cover;flex:none;outline:1px solid #ffffff4d}
 .contact span{min-width:0}.contact small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#d7d9e8;font-size:13px;font-weight:500;max-width:100%}.contact .initial{display:grid;place-items:center;background:#483a58;color:#ffcad7;font:700 29px Caveat,cursive}.chatTitle{align-self:center;border-radius:20px;background:#151b34eb;padding:5px 13px;font-size:13px;font-weight:700;color:#fff}.contact svg{margin-left:auto;color:var(--rose);width:17px}
-.log small{align-self:center;color:#cecfe3;margin:10px 0}.log{padding-bottom:8px}.log .bubble{font-size:15px;background:#282f4f}.log .me{background:#533c61}
+dialog[open]:has(.log){display:grid;grid-template-rows:minmax(0,1fr)}
+#panel:has(>.log){display:grid;min-height:0;grid-template-rows:auto minmax(0,1fr) auto}
+.log{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-bottom:8px}
+.log small{align-self:center;color:#cecfe3;margin:10px 0}.log .bubble{font-size:15px;background:#282f4f}.log .me{background:#533c61}
 .story h1 small{font:600 13px Manrope,sans-serif;margin-left:10px;color:#ffe8cc}
 .thought{align-self:center;background:#11162ef2;padding:11px 16px;border-radius:17px;font-size:15px;color:#ffeed9}
 /* Only the transcript moves. Keep choices and reading controls under the thumb. */
@@ -85,7 +88,7 @@ dialog:modal,dialog::backdrop{overscroll-behavior:contain}dialog::backdrop{overf
 .liveChat,.stream{animation:none}
 .liveChat{flex:1;min-height:0;gap:6px}
 .feed{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y pinch-zoom;scrollbar-width:thin;scrollbar-color:#ffc4d583 transparent;overflow-anchor:none;border-radius:16px}
-.feed:focus-visible{outline:2px solid #ffd69e;outline-offset:2px}
+.feed:focus-visible,.log:focus-visible{outline:2px solid #ffd69e;outline-offset:2px}
 .stream{min-height:100%;padding:5px 6px;justify-content:flex-end}
 .stream small{align-self:center;font-size:12px;background:#11162ee6;border-radius:14px;padding:4px 11px}
 .liveChat .foot{margin:0;padding:0 6px;background:#11162ee8;border-radius:16px;gap:4px}

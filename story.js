@@ -28,6 +28,9 @@ const amir=(text,mode)=>['Амир',text,'',mode];
 const think=text=>amir(text,'thought');
 const say=text=>amir(text,'speech');
 const send=text=>amir(text,'message');
+// Несколько сообщений и мысль после них — один шаг и тот же индекс в сохранениях.
+const exchange=(aside,...messages)=>[...think(aside),messages];
+const linesAtStep=line=>line[4]?[...line[4],line]:[line];
 function scene(id, date, place, art, lines, next) {
   scenes[id] = {date,place,art,lines,next};
   if(place.startsWith('Сообщения'))scenes[id].thread=lines.find(([who])=>who!=='Амир')?.[0];
