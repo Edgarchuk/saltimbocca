@@ -1,27 +1,77 @@
 'use strict';
 const portraits={Настя:'ndate',Камила:'kamila',Эдгар:'friends',Белла:'bella',Амина:'stop',Аделина:'stop2'};
 const avatar=name=>!Object.hasOwn(portraits,name)?`<span aria-hidden="true" class="avatar initial">${name[0]}</span>`:`<img class="avatar" src="avatars/${portraits[name]}.webp" alt="">`;
-// Only these lines are actual messages. Amir's narration is never sent.
-const outgoing={print:'Настя',cake:'Камила',duo:'Эдгар',checkIn:'Белла',tree:'Настя',reserve:'Камила',club:'Эдгар',publicFile:'Белла',split:'Милана',trust:'Белла',comeClean:'Белла'};
-function contact(id,who){return scenes[id].thread||(who==='Амир'?outgoing[id]:who)}
-function bubble(id,who,line){
-  if(!contact(id,who))return `<div class="thought">${line}</div>`;
-  return `<div class="bubble ${who==='Амир'?'me':''}"><b>${who}</b>${line}</div>`;
+const threadName=(s,state,i)=>typeof s.thread==='function'?s.thread(state,i):s.thread;
+function bubble({who,text}){
+  return `<div class="bubble ${who==='Амир'?'me':''}"><b>${who}</b>${text}</div>`;
 }
+// Resolve each line at its own position, not with the flags at the end of the run.
+// A thought may be on screen between messages but is never part of a thread.
 function conversations(){
-  const threads=new Map(), state={};
-  for(const [id,i] of data.trail){
-    state[id]=true;
-    const scene=scenes[id];
-    if(!scene.place.startsWith('Сообщения'))continue;
-    const [who,line]=scene.lines[i], name=contact(id,who);
-    if(!name)continue;
+  const threads=new Map(),state={};
+  function append(name,who,text,date){
     const messages=threads.get(name)||[];
-    messages.push({who,text:resolve(line,state),date:scene.date,id});
+    messages.push({who,text,date});
     threads.delete(name);threads.set(name,messages);
+  }
+  for(const [index,entry] of data.trail.entries()){
+    // Only explicitly sent answers, and only after leaving the choice.
+    const [prev,lineIndex]=data.trail[index-1]||[],prior=scenes[prev];
+    if(prior?.sendChoice&&entry[2]!==undefined&&lineIndex===prior.lines.length-1){
+      const answer=prior.next[entry[2]]?.[0];
+      if(answer)append(threadName(prior,state,lineIndex),'Амир',answer.slice(1,-1),prior.date);
+    }
+    visit(state,entry);
+    const [id,i]=entry,s=scenes[id],name=threadName(s,state,i);
+    if(!name||!s.lines[i])continue;
+    const [who,line,,mode]=s.lines[i];
+    if(who==='Амир'&&resolve(mode,state)!=='message')continue;
+    append(name,who==='Она'?name:who,resolve(line,state),s.date);
   }
   return threads;
 }
+function transcript(messages){
+  let date='';
+  return messages.map(m=>{
+    const day=m.date!==date?`<small>${m.date}</small>`:'';
+    date=m.date;
+    return day+bubble(m);
+  }).join('');
+}
+function reviewing(feed){return feed.scrollHeight-feed.clientHeight-feed.scrollTop>6}
+// Rotation, a loaded font or a change in text size can reflow all the bubbles
+// before the browser delivers resize/scroll. That is not a swipe into history.
+function feedSize(feed){return [feed.clientWidth,feed.clientHeight,feed.scrollHeight].join(':')}
+function pinnedBeforeReflow(feed){return feed.dataset.pinned==='true'&&feed.dataset.size!==feedSize(feed)}
+function latest(){
+  const feed=$('.feed');
+  feed.scrollTop=feed.scrollHeight;
+  feed.focus({preventScroll:true});
+  feed.onscroll();
+}
+function renderChat(name,options,foot,aside){
+  const old=$('.feed');
+  const keep=old?.dataset.thread===name&&!pinnedBeforeReflow(old)&&reviewing(old);
+  const offset=keep?old.scrollTop:0;
+  const messages=conversations().get(name)||[];
+  const thought=aside?`<div class="thought"><em>${aside}</em></div>`:'';
+  page.innerHTML=`<div class="chat liveChat"><span class="chatTitle">${name}</span>
+    <div class="feed" tabindex="0" data-thread="${name}" aria-label="Переписка: ${name}" role="log">
+      <div class="chat stream">${transcript(messages)}${thought}</div>
+    </div>${options}${foot}</div>`;
+  const feed=$('.feed'),jumpButton=$('.latest');
+  feed.onscroll=()=>{
+    if(pinnedBeforeReflow(feed))feed.scrollTop=feed.scrollHeight;
+    jumpButton.hidden=!reviewing(feed);
+    feed.dataset.pinned=String(jumpButton.hidden);
+    feed.dataset.size=feedSize(feed);
+  };
+  feed.scrollTop=keep?offset:feed.scrollHeight;
+  feed.onscroll();
+}
+function reflowFeed(){document.querySelector('.feed')?.onscroll()}
+window.addEventListener('resize',reflowFeed);
+document.fonts.addEventListener('loadingdone',reflowFeed);
 function phone(){
   const [id,i]=current(), s=scenes[id];
   const list=[...conversations()].reverse().map(([name,msgs])=>{
@@ -35,25 +85,23 @@ function phone(){
 }
 function contacts(s){return s.next.map(([name],i)=>button('pick'+i,(name==='Остаться дома'?icon('book'):avatar(name))+name+icon('right'),'contact')).join('')}
 function thread(name){
-  let date='';
-  const messages=conversations().get(name).map(m=>{
-    const day=m.date!==date?`<small>${m.date}</small>`:'';
-    date=m.date;
-    return day+bubble(m.id,m.who,m.text);
-  });
-  show(name,`<div class="chat log">${messages.join('')}</div>`+button('phone',icon('back')+'Переписки'));
+  const messages=conversations().get(name);
+  if(!messages)return phone();
+  show(name,`<div class="chat log">${transcript(messages)}</div>`+button('phone',icon('back')+'Переписки'));
+  modal.scrollTop=modal.scrollHeight;
 }
 function calendar(){
   const [id]=current(),today=parseInt(scenes[id].date,10), f=flags();
+  const finished=scene=>data.trail.some(([key,line])=>key===scene&&line===scenes[scene].lines.length-1);
   const days=['Пн','Вт','Ср','Чт','Пт','Сб','Вс','Пн'];
-  const agenda=['Объявление олимпиады',f.mandarin?'Обед в столовой · свободный вечер':'Свободный вечер',f.print?'Копицентр с Настей':f.cake?'Кофейня с Камилой':f.duo?'Прогулка с Эдгаром':'После пар',
-    'Вечер дома','Остановка в Затоне',f.meet?'Библиотека с Аделиной':f.ride?'Выходной':'Планы на выходные',f.workshop?'Общий разбор':f.cheatSheet?'Шпаргалка для своих':f.breakTime?'Перерыв с друзьями':'Накануне теста',f.mission?'Подъём · 06:47, тест · 08:45':'Олимпиада · 08:45'];
-  const plans=f.tree?'Ёлочный базар с Настей':f.reserve?'Кофейня с Камилой':f.club?'Клуб с Эдгаром':f.honest?'Каток с Аделиной':'';
+  const agenda=['Объявление олимпиады',f.mandarin?'Обед в столовой · свободный вечер':'Свободный вечер',finished('print')?'Копицентр с Настей':finished('cake')?'Кофейня с Камилой':finished('duo')?'Прогулка с Эдгаром':'После пар',
+    'Вечер дома','Остановка в Затоне',f.meet?'Библиотека с Аделиной':f.ride?'Выходной':'Планы на выходные',f.workshop?'Общий разбор':f.cheatSheet?'Шпаргалка для своих':f.breakTime?'Перерыв с друзьями':'Накануне теста',f.wakeCall||f.dawn?'Подъём · 06:47, тест · 08:45':'Олимпиада · 08:45'];
+  const plans=finished('tree')?'Ёлочный базар с Настей':finished('reserve')?'Кофейня с Камилой':finished('club')?'Клуб с Эдгаром':finished('honest')?'Каток с Аделиной':'';
   const r=outing(f);
-  if(r)agenda[5]+='<small>'+r.name+' · '+r.place+'</small>';
+  if(r&&finished(r.invite))agenda[5]+='<small>'+r.name+' · '+r.place+'</small>';
   if(f.stayIn)agenda[5]+='<small>Вечер дома</small>';
-  if(f.admit)agenda.push([16,'Ср','Пересдача · 08:45']);
-  if(f.results)agenda.push([21,'Пн','Практический этап · 08:45']);
+  if(finished('admit'))agenda.push([16,'Ср','Пересдача · 08:45']);
+  if(finished('results'))agenda.push([21,'Пн','Практический этап · 08:45']);
   if(r&&(f[r.date]||promises.some(p=>f['cancel_'+p.flag])))agenda[7]+='<small>Свидание · '+r.name+'</small>';
   else if(plans&&!f.halfTruth&&!f.lie&&(!r||changedPlan(f)||!(f.declineDate||f.rainCheck)))agenda[7]+=`<small>${plans}${f.shift?' · перенесено':''}</small>`;
   const rows=agenda.map((item,i)=>{

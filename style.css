@@ -78,7 +78,23 @@ dialog:modal,dialog::backdrop{overscroll-behavior:contain}dialog::backdrop{overf
 .contact .avatar{width:43px;height:43px;border-radius:50%;object-fit:cover;flex:none;outline:1px solid #ffffff4d}
 .contact span{min-width:0}.contact small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#d7d9e8;font-size:13px;font-weight:500;max-width:100%}.contact .initial{display:grid;place-items:center;background:#483a58;color:#ffcad7;font:700 29px Caveat,cursive}.chatTitle{align-self:center;border-radius:20px;background:#151b34eb;padding:5px 13px;font-size:13px;font-weight:700;color:#fff}.contact svg{margin-left:auto;color:var(--rose);width:17px}
 .log small{align-self:center;color:#cecfe3;margin:10px 0}.log{padding-bottom:8px}.log .bubble{font-size:15px;background:#282f4f}.log .me{background:#533c61}
+.story h1 small{font:600 13px Manrope,sans-serif;margin-left:10px;color:#ffe8cc}
 .thought{align-self:center;background:#11162ef2;padding:11px 16px;border-radius:17px;font-size:15px;color:#ffeed9}
+/* Only the transcript moves. Keep choices and reading controls under the thumb. */
+#page:has(.liveChat){flex:1;overflow:hidden;padding-top:6px}
+.liveChat,.stream{animation:none}
+.liveChat{flex:1;min-height:0;gap:6px}
+.feed{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y pinch-zoom;scrollbar-width:thin;scrollbar-color:#ffc4d583 transparent;overflow-anchor:none;border-radius:16px}
+.feed:focus-visible{outline:2px solid #ffd69e;outline-offset:2px}
+.stream{min-height:100%;padding:5px 6px;justify-content:flex-end}
+.stream small{align-self:center;font-size:12px;background:#11162ee6;border-radius:14px;padding:4px 11px}
+.liveChat .foot{margin:0;padding:0 6px;background:#11162ee8;border-radius:16px;gap:4px}
+.liveChat .foot .latest{order:1;color:#ffe0dc;background:#503b59;border-radius:15px;padding-inline:10px;font-size:13px}
+.latest[hidden]{display:none}
+.liveChat .foot :is(.next,span){order:2}
+.liveChat .foot .next{padding-left:0}
+.liveChat .choice{margin:0}
+@media(max-width:365px){.liveChat .foot button{font-size:13px;gap:2px}.liveChat .foot span{font-size:11px}.liveChat .foot .latest{padding-inline:6px}}
 .agenda{padding:0;margin:6px 0;list-style:none}.agenda li{display:flex;align-items:center;font-size:14px;min-height:50px;gap:13px;border-bottom:1px solid #ffffff17;padding:9px 10px}.agenda b{width:48px;flex:none;color:#d8dced}.agenda small{display:block;color:#ffdae7}.agenda [aria-current]{background:#533c5d;border-radius:14px;border:1px solid #ffd1de73}.agenda [aria-current] b{color:var(--rose)}
 .slot{margin-top:12px;padding:12px 14px;border-radius:17px;background:#ffffff08;border:1px solid #ffffff20}.slot span{font-size:13px;color:#dcddea}#panel .slot h3{margin:0}.slot .row button:last-child{color:var(--rose)}
 @media (max-width:365px){header{padding-inline:10px;gap:6px}#when{gap:7px}.date small{font-size:11px}dialog{padding:15px}}
@@ -117,4 +133,9 @@ dialog:modal,dialog::backdrop{overscroll-behavior:contain}dialog::backdrop{overf
 }
 .saturday .choice{grid-template-columns:repeat(2,minmax(0,1fr))}.saturday .contact{gap:8px;font-size:14px}.saturday .contact svg:last-child{display:none}.saturday .contact:last-child{font-size:13px;line-height:1.2}.saturday .contact:last-child svg{margin:0;width:25px}
 @media(max-width:365px){.saturday.story{padding-inline:10px}.saturday .contact{font-size:13px;padding:4px 6px;gap:6px}.saturday .avatar{width:31px;height:31px}}
+@media(max-height:520px) and (orientation:landscape){
+ #page:has(.liveChat){height:100vh;height:100dvh;padding-right:max(13px,env(safe-area-inset-right))}
+ .liveChat{gap:4px}.liveChat .choice{gap:4px;max-height:44dvh;overflow:auto}.stream{gap:5px}
+ .liveChat .foot{min-height:45px}.liveChat .opt{font-size:14px}
+}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}#flakes{display:none}}

@@ -15,7 +15,21 @@ const paths={
 const icon=k=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[k]}"/></svg>`;
 const button=(act,html,cls='ghost')=>`<button class="${cls}" data-action="${act}">${html}</button>`;
 const key='salt.episode1.v1';
-const data={trail:[],slots:[null,null,null],photos:[],ends:[],music:false,snow:true,motion:true,effects:null};
+// 0.5.2 split a few messages into bursts. Keep the equivalent line (especially
+// a pending choice) in both the active trail and older slot snapshots.
+const splitLines={rollCall:{5:2},sundayChat:{6:3},cheatSheet:{4:1,6:3},breakTime:{2:1,7:2},attendance:{3:1},aTalk:{1:1},edition:{3:1}};
+function importTrail(trail,version){
+  if(!validTrail(trail))return null;
+  if(version===52)return trail;
+  const migrated=trail.flatMap(([id,i])=>{
+    const added=splitLines[id]||{};
+    let offset=0;
+    for(const n of Object.keys(added))if(+n<i)offset+=added[n];
+    return Array.from({length:1+(added[i]||0)},(_,j)=>[id,i+offset+j]);
+  });
+  return validTrail(migrated)?migrated:null;
+}
+const data={script:52,trail:[],slots:[null,null,null],photos:[],ends:[],music:false,snow:true,motion:true,effects:null};
 let playing=false,canSave=true;
 function validTrail(t){return Array.isArray(t)&&t.length>0&&t.every(entry=>{
   if(!Array.isArray(entry))return false;
@@ -24,8 +38,8 @@ function validTrail(t){return Array.isArray(t)&&t.length>0&&t.every(entry=>{
 })}
 try{
   const saved=JSON.parse(localStorage.getItem(key));
-  if(validTrail(saved?.trail))data.trail=saved.trail;
-  data.slots=data.slots.map((_,n)=>validTrail(saved?.slots?.[n])?saved.slots[n]:null);
+  data.trail=importTrail(saved?.trail,saved?.script)||[];
+  data.slots=data.slots.map((_,n)=>importTrail(saved?.slots?.[n],saved?.script));
   data.photos=Object.keys(album).filter(k=>saved?.photos?.includes(k));
   data.ends=Object.keys(endings).filter(k=>saved?.ends?.includes(k));
   data.music=saved?.music===true;data.snow=saved?.snow!==false;
@@ -33,11 +47,20 @@ try{
   if(typeof saved?.effects==='boolean')data.effects=saved.effects;
 }catch{canSave=false}
 const photoCount=Object.keys(album).length;
-const secretEnds=new Set(['shift','recording']);
+const secretEnds=new Set(['shift','recording','eveningOff']);
 const visibleEnds=()=>Object.keys(endings).filter(id=>!secretEnds.has(id)||data.ends.includes(id));
 function save(){try{localStorage.setItem(key,JSON.stringify(data))}catch{canSave=false}}
 const current=()=>data.trail.at(-1);
-const flags=()=>Object.fromEntries(data.trail.map(([id])=>[id,true]));
+// Keep the chosen option when two answers lead to the same scene. Older
+// snapshots have only the destination, so never guess which answer was given.
+function visit(state,[id,,choice]){
+  state[id]=true;
+  if(id==='cat'&&choice===1)state.asFriends=true;
+  if(id==='cat'&&choice===0)state.askedOut=true;
+  if(id==='tea'&&choice===0)state.offeredHand=true;
+  return state;
+}
+const flags=()=>data.trail.reduce(visit,{});
 const resolve=(x,state)=>typeof x==='function'?x(state):x;
 const remember=(list,item)=>{if(!list.includes(item))list.push(item)};
 for(let i=0;i<38;i++){
@@ -71,16 +94,19 @@ function renderStory(){
     page.innerHTML=`<div class="ending"><div class="kicker">${secretEnds.has(id)?'Секретный финал':'Финал · '+data.ends.length+' из '+visibleEnds().length}</div><h1>${endings[id]}</h1>${button('extra',icon('book')+'История Амины','primary')}${button('rewind',icon('repeat')+'К развилке')}${button('album',icon('album')+'Альбом')}${button('home','На главный экран','plain')}</div>`;
     return;
   }
-  const [who,line]=s.lines[i];
+  const [who,line,,mode]=s.lines[i];
   const choices=i===s.lines.length-1&&Array.isArray(s.next);
   const picker=id==='inbox'||id==='saturday';
   const options=choices?`<div class="choice">${picker?contacts(s):s.next.map(([label],idx)=>button('pick'+idx,label+icon('right'),'opt')).join('')}</div>`:'';
-  const foot=`<div class="foot">${data.trail.length>1?button('back',icon('back')+'Назад','plain'):''}${choices?'<span>Выбор за тобой</span>':button('next',(i===s.lines.length-1&&s.extra?'К финалу':endings[id]&&i===s.lines.length-1?'Финал':'Дальше')+icon('arrow'),'next')}</div>`;
+  const channel=threadName(s,state,i);
+  const jump=channel?'<button class="latest" data-action="latest" hidden>К новым ↓</button>':'';
+  const foot=`<div class="foot">${data.trail.length>1?button('back',icon('back')+'Назад','plain'):''}${jump}${choices?'<span>Выбор за тобой</span>':button('next',(i===s.lines.length-1&&s.extra?'К финалу':endings[id]&&i===s.lines.length-1?'Финал':'Дальше')+icon('arrow'),'next')}</div>`;
   const text=resolve(line,state);
-  if(s.place.startsWith('Сообщения')){
-    const messages=s.lines.slice(Math.max(0,i-1),i+1).map(([n,t])=>bubble(id,n,resolve(t,state))).join('');
-    page.innerHTML=`<div class="chat" aria-live="polite">${s.thread?'<span class="chatTitle">'+s.thread+'</span>':''}${messages}${options}${foot}</div>`;
-  }else page.innerHTML=`<div class="story" aria-live="polite"><h1 data-name="${who}">${who}</h1><p>${text}</p>${options}${foot}</div>`;
+  if(channel)renderChat(channel,options,foot,resolve(mode,state)==='thought'?text:'');
+  else{
+    const thought=resolve(mode,state)==='thought';
+    page.innerHTML=`<div class="story" aria-live="polite"><h1 data-name="${who}">${who}${thought?'<small>про себя</small>':''}</h1><p>${thought?'<em>'+text+'</em>':text}</p>${options}${foot}</div>`;
+  }
   if(choices&&picker)page.querySelector('.story').classList.add('inbox',id);
   const dest=i===s.lines.length-1?s.next:null;
   const preload=Array.isArray(dest)?dest.map(a=>a[1]):[dest];
@@ -97,7 +123,9 @@ function step(index){
   else{
     const to=Array.isArray(s.next)?s.next[index]?.[1]:s.next;
     if(!to)return;
-    data.trail.push([resolve(to,flags()),0]);
+    const entry=[resolve(to,flags()),0];
+    if(Array.isArray(s.next))entry.push(index);
+    data.trail.push(entry);
   }
   render();
   if(current()&&current()[0]!==id)effect(current()[0]);
@@ -114,10 +142,11 @@ function menu(){show('Меню',(playing?button('phone',icon('phone')+'Теле�
 function decisions(){
   const state={},list=[];
   data.trail.forEach(([id,line],index)=>{
-    state[id]=true;
+    visit(state,data.trail[index]);
     const s=scenes[id],nextId=data.trail[index+1]?.[0];
     if(!nextId||!Array.isArray(s.next)||line!==s.lines.length-1)return;
-    const match=s.next.filter(([,to])=>resolve(to,state)===nextId);
+    const selected=data.trail[index+1][2];
+    const match=s.next.filter(([,to],j)=>(selected===undefined||selected===j)&&resolve(to,state)===nextId);
     list.push({index,date:s.date,place:s.place,label:match.length===1?match[0][0]:'Вернуться к выбору'});
   });
   return list.reverse();
@@ -150,6 +179,7 @@ function act(a){
     const [action,index]=a.split(':');return revisit(action,Number(index));
   }
   if(a==='slots')return slots();
+  if(a==='latest')return latest();
   if(a==='phone')return phone();
   if(a==='calendar')return calendar();
   if(a.startsWith('thread:'))return thread(a.slice(7));
@@ -163,7 +193,7 @@ function act(a){
   }
   if(a==='album')return gallery();
   if(a.startsWith('view:')){const id=a.slice(5);return show(album[id],`<img class="full" src="art/${id}.webp" alt="${album[id]}">`+button('album','Назад в альбом'))}
-  if(a==='info')return show('Сальтимбокка · 0.5.1','<p>Уфа, декабрь. Ты — Амир, студент третьего курса Башмеда. До олимпиады неделя. С кем её провести и что рассказать друзьям, решать тебе.</p><p>Касайся иллюстрации, чтобы читать дальше. В моменты выбора нажми на свой ответ. Кнопка «Назад» отменяет ход. Коснись даты, чтобы увидеть планы, или телефона, чтобы перечитать переписку. В субботу вечером можно написать кому-нибудь или остаться дома. От предыдущих встреч и твоих поступков зависит, кто захочет увидеться снова. В меню есть три слота сохранения. Через «Мои решения» можно вернуться к любому сделанному выбору.</p><p>По первому тому ранобэ Амицу Кавусаро «Почему моя обычная студенческая жизнь превратилась в Сальтимбокку?». «Приоритеты» — финал по книге. Свидания и остальные финалы — альтернативные события. После любого финала можно прочитать короткую историю Амины «Когда ты в меня веришь».</p><p>Иллюстрации на основе обложки тома · Nano Banana 2. Оригинальная музыка: «Декабрь в Затоне», «Большая перемена», «Под гирляндами», «Сто вопросов».</p>'+button('close','Понятно','primary'));
+  if(a==='info')return show('Сальтимбокка · 0.5.2','<p>Уфа, декабрь. Ты — Амир, студент третьего курса Башмеда. До олимпиады неделя. С кем её провести и что рассказать друзьям, решать тебе.</p><p>Касайся иллюстрации, чтобы читать дальше. В переписке листай сообщения пальцем и нажимай «Дальше». Курсивом выделены мысли Амира, они остаются при нём. В моменты выбора нажми на свой ответ. Кнопка «Назад» отменяет ход. Коснись даты, чтобы увидеть планы, или телефона, чтобы перечитать переписку. В субботу вечером можно написать кому-нибудь или остаться дома. От предыдущих встреч и твоих поступков зависит, кто захочет увидеться снова. В меню есть три слота сохранения. Через «Мои решения» можно вернуться к любому сделанному выбору.</p><p>По первому тому ранобэ Амицу Кавусаро «Почему моя обычная студенческая жизнь превратилась в Сальтимбокку?». «Приоритеты» — финал по книге. Свидания и остальные финалы — альтернативные события. После любого финала можно прочитать короткую историю Амины «Когда ты в меня веришь».</p><p>Иллюстрации на основе обложки тома · Nano Banana 2. Оригинальная музыка: «Декабрь в Затоне», «Большая перемена», «Под гирляндами», «Сто вопросов».</p>'+button('close','Понятно','primary'));
   if(a==='restart')return show('Сначала?',`<p>Текущее прохождение сбросится. Иллюстрации и финалы останутся в альбоме.</p>${button('new','Начать заново','primary')}${button('close','Отмена')}`);
   modal.close();
   if(a==='close')return;
@@ -178,9 +208,19 @@ function act(a){
   }
   render();
 }
+// A horizontal drag may still synthesize a click, even in a vertical scroller.
+let press,dragged=false;
+document.addEventListener('pointerdown',e=>{press=e;dragged=false});
+function trackDrag(e){
+  if(press?.pointerId===e.pointerId&&Math.hypot(e.clientX-press.clientX,e.clientY-press.clientY)>9)dragged=true;
+}
+document.addEventListener('pointermove',trackDrag);
+document.addEventListener('pointerup',e=>{trackDrag(e);press=null});
+document.addEventListener('pointercancel',()=>{press=null;dragged=true});
 document.addEventListener('click',e=>{
+  if(e.detail&&dragged)return;
   const b=e.target.closest('button');if(b){if(b.dataset.action)act(b.dataset.action);return}
-  if(!modal.open&&playing&&!e.target.closest('header')&&$('.next'))step();
+  if(!modal.open&&playing&&!e.target.closest('header,.liveChat')&&$('.next'))step();
 });
 document.addEventListener('keydown',e=>{
   if(modal.open||!playing||e.metaKey||e.ctrlKey||e.altKey||e.repeat)return;
