@@ -18,15 +18,20 @@ function conversations(){
     // Only explicitly sent answers, and only after leaving the choice.
     const [prev,lineIndex]=data.trail[index-1]||[],prior=scenes[prev];
     if(prior?.sendChoice&&entry[2]!==undefined&&lineIndex===prior.lines.length-1){
-      const answer=prior.next[entry[2]]?.[0];
-      if(answer)append(threadName(prior,state,lineIndex),'Амир',answer.slice(1,-1),prior.date);
+      const choice=entry[2];
+      const answer=prior.sendChoice===true?prior.next[choice]?.[0].slice(1,-1):prior.sendChoice[choice];
+      if(answer)append(threadName(prior,state,lineIndex),'Амир',answer,prior.date);
     }
     visit(state,entry);
     const [id,i]=entry,s=scenes[id],name=threadName(s,state,i);
-    if(!name||!s.lines[i])continue;
-    for(const [who,text,,mode] of linesAtStep(s.lines[i])){
+    const line=s.lines[i];
+    if(!line)continue; // ending card
+    const mail=resolve(line.mail,state);
+    if(!mail&&!name)continue;
+    const [recipient,...messages]=mail||[name,...linesAtStep(line)];
+    for(const [who,text,,mode] of messages){
       if(who==='Амир'&&resolve(mode,state)!=='message')continue;
-      append(name,who==='Она'?name:who,resolve(text,state),s.date);
+      append(recipient,who==='Она'?recipient:who,resolve(text,state),s.date);
     }
   }
   return threads;
@@ -77,7 +82,7 @@ function phone(){
   const [id,i]=current(), s=scenes[id];
   const list=[...conversations()].reverse().map(([name,msgs])=>{
     const last=msgs.at(-1);
-    return button('thread:'+name,`${avatar(name)}<span>${name}<small>${last.who==='Амир'?'Вы: ':name===squad?last.who+': ':''}${last.text}</small></span>${icon('right')}`,'contact');
+    return button('thread:'+name,`${avatar(name)}<span>${name}<small>${last.who==='Амир'?'Вы: ':last.who!==name?last.who+': ':''}${last.text}</small></span>${icon('right')}`,'contact');
   }).join('');
   const compose=(id==='inbox'||id==='saturday')&&i===s.lines.length-1;
   show('Телефон Амира',button('calendar',icon('calendar')+s.date+' · Календарь','ghost')+
