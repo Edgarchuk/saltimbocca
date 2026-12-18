@@ -2,8 +2,8 @@
 // One streaming music element. Foley is synthesised locally, only after a gesture.
 const tracks={december:'Декабрь в Затоне',lunch:'Большая перемена',lights:'Под гирляндами',paper:'Сто вопросов'};
 const cues={
-  lunch:'bench rollCall mission wakeCall soloAlarm spin storage assistant sundayChat workshop cheatSheet breakTime attendance neighbor arrivals buffet seven congratulate corridor mandarin lunch print copies notice cards duo walkHome brothers cashier club gameNight doubles together',
-  lights:'drawing aigul cafe more crumbs ride scarf meet honest aWalk dWalk draw skate cat tea trees star table forks vestibule pickup shift',
+  lunch:'twoMinutes token lastDesk tin confidence assistant goodLuck unwrap bench rollCall mission wakeCall soloAlarm spin storage sundayChat workshop cheatSheet breakTime attendance neighbor arrivals buffet seven congratulate corridor mandarin lunch print copies notice cards duo walkHome brothers cashier club gameNight doubles together stayIn openHouse apron onion develop noticeboard',
+  lights:'drawing aigul cafe more crumbs ride scarf meet honest aWalk dWalk draw skate cat tea trees star table forks vestibule pickup shift margin firstCopy circulation listen turntable encore keepTwo batch rideAlong oneEar transfer studio firstPrint piano sideB cinema credits kitchen doorbell loopLine recording',
   paper:'variant split noDeal four writeSolo results halfTruth trust forwarded comeClean night call saved exam key admit lie alone'
 };
 function theme(id){return Object.keys(cues).find(k=>cues[k].split(' ').includes(id))||'december'}

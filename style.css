@@ -87,4 +87,6 @@ dialog:modal,dialog::backdrop{overscroll-behavior:contain}dialog::backdrop{overf
 @media(max-height:740px) and (orientation:portrait){.figure:not([data-actor=lecture]){--shift:12%}}
 @media(max-height:615px) and (orientation:portrait){.figure:not([data-actor=lecture]){--shift:17%;--zoom:1.18}}
 @media(max-height:520px) and (orientation:landscape){.figure:not([data-actor=lecture]){--shift:11%;--zoom:1.45}#picture .figure:not([data-actor=lecture]) img{object-fit:contain}}
+.saturday .choice{grid-template-columns:repeat(2,minmax(0,1fr))}.saturday .contact{gap:8px;font-size:14px}.saturday .contact svg:last-child{display:none}.saturday .contact:last-child{font-size:13px;line-height:1.2}.saturday .contact:last-child svg{margin:0;width:25px}
+@media(max-width:365px){.saturday.story{padding-inline:10px}.saturday .contact{font-size:13px;padding:4px 6px;gap:6px}.saturday .avatar{width:31px;height:31px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}#flakes{display:none}}

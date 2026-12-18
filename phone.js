@@ -9,8 +9,9 @@ function bubble(id,who,line){
   return `<div class="bubble ${who==='Амир'?'me':''}"><b>${who}</b>${line}</div>`;
 }
 function conversations(){
-  const threads=new Map(), state=flags();
+  const threads=new Map(), state={};
   for(const [id,i] of data.trail){
+    state[id]=true;
     const scene=scenes[id];
     if(!scene.place.startsWith('Сообщения'))continue;
     const [who,line]=scene.lines[i], name=contact(id,who);
@@ -27,12 +28,12 @@ function phone(){
     const last=msgs.at(-1);
     return button('thread:'+name,`${avatar(name)}<span>${name}<small>${last.who==='Амир'?'Вы: ':name===squad?last.who+': ':''}${last.text}</small></span>${icon('right')}`,'contact');
   }).join('');
-  const compose=id==='inbox'&&i===s.lines.length-1;
+  const compose=(id==='inbox'||id==='saturday')&&i===s.lines.length-1;
   show('Телефон Амира',button('calendar',icon('calendar')+s.date+' · Календарь','ghost')+
     `<h3>Переписки</h3>${list||'<p>Здесь появятся сообщения из истории.</p>'}`+
     (compose?`<h3>Написать первым</h3>${contacts(s)}`:''));
 }
-function contacts(s){return s.next.map(([name],i)=>button('pick'+i,avatar(name)+name+icon('right'),'contact')).join('')}
+function contacts(s){return s.next.map(([name],i)=>button('pick'+i,(name==='Остаться дома'?icon('book'):avatar(name))+name+icon('right'),'contact')).join('')}
 function thread(name){
   let date='';
   const messages=conversations().get(name).map(m=>{
@@ -48,9 +49,13 @@ function calendar(){
   const agenda=['Объявление олимпиады',f.mandarin?'Обед в столовой · свободный вечер':'Свободный вечер',f.print?'Копицентр с Настей':f.cake?'Кофейня с Камилой':f.duo?'Прогулка с Эдгаром':'После пар',
     'Вечер дома','Остановка в Затоне',f.meet?'Библиотека с Аделиной':f.ride?'Выходной':'Планы на выходные',f.workshop?'Общий разбор':f.cheatSheet?'Шпаргалка для своих':f.breakTime?'Перерыв с друзьями':'Накануне теста',f.mission?'Подъём · 06:47, тест · 08:45':'Олимпиада · 08:45'];
   const plans=f.tree?'Ёлочный базар с Настей':f.reserve?'Кофейня с Камилой':f.club?'Клуб с Эдгаром':f.honest?'Каток с Аделиной':'';
+  const r=outing(f);
+  if(r)agenda[5]+='<small>'+r.name+' · '+r.place+'</small>';
+  if(f.stayIn)agenda[5]+='<small>Вечер дома</small>';
   if(f.admit)agenda.push([16,'Ср','Пересдача · 08:45']);
   if(f.results)agenda.push([21,'Пн','Практический этап · 08:45']);
-  if(plans&&!f.halfTruth&&!f.lie)agenda[7]+=`<small>${plans}${f.shift?' · перенесено':''}</small>`;
+  if(r&&(f[r.date]||promises.some(p=>f['cancel_'+p.flag])))agenda[7]+='<small>Свидание · '+r.name+'</small>';
+  else if(plans&&!f.halfTruth&&!f.lie&&(!r||changedPlan(f)||!(f.declineDate||f.rainCheck)))agenda[7]+=`<small>${plans}${f.shift?' · перенесено':''}</small>`;
   const rows=agenda.map((item,i)=>{
     const [day,weekday,label]=Array.isArray(item)?item:[i+7,days[i],item];
     return `<li ${day===today?'aria-current="date"':''}><b>${weekday} ${day}</b><span>${label}</span></li>`;
