@@ -51,4 +51,16 @@ dialog{background:#161c36;color:white;border:1px solid #ffffff29;border-radius:2
  .reading #picture{transform:translateY(-14%)}.reading .shade{background:linear-gradient(#0b102aae,transparent 19%,transparent 40%,#10152d 86%)}
  .story .opt{padding:9px 10px;font-size:14px;min-height:45px}.story p{margin-top:5px}.foot{margin-top:0}.story .choice{margin-bottom:0}
 }
+dialog:modal,dialog::backdrop{overscroll-behavior:contain}dialog::backdrop{overflow:hidden}
+.date{font:inherit;text-shadow:inherit;text-align:left;justify-content:start;line-height:1.28}
+.contact{width:100%;padding:8px 10px 8px 8px;display:flex;background:#ffffff09;border:1px solid #ffffff24;border-radius:17px;text-align:left;justify-content:start;font-size:15px;gap:12px}
+.contact .avatar{width:43px;height:43px;border-radius:50%;object-fit:cover;flex:none;outline:1px solid #ffffff4d}
+.contact span{min-width:0}.contact small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#d7d9e8;font-size:13px;font-weight:500;max-width:100%}.contact svg{margin-left:auto;color:var(--rose);width:17px}
+.log small{align-self:center;color:#cecfe3;margin:10px 0}.log{padding-bottom:8px}.log .bubble{font-size:15px;background:#282f4f}.log .me{background:#533c61}
+.thought{align-self:center;background:#11162ef2;padding:11px 16px;border-radius:17px;font-size:15px;color:#ffeed9}
+.agenda{padding:0;margin:6px 0;list-style:none}.agenda li{display:flex;align-items:center;font-size:14px;min-height:50px;gap:13px;border-bottom:1px solid #ffffff17;padding:9px 10px}.agenda b{width:48px;flex:none;color:#d8dced}.agenda small{display:block;color:#ffdae7}.agenda [aria-current]{background:#533c5d;border-radius:14px;border:1px solid #ffd1de73}.agenda [aria-current] b{color:var(--rose)}
+.slot{margin-top:12px;padding:12px 14px;border-radius:17px;background:#ffffff08;border:1px solid #ffffff20}.slot span{font-size:13px;color:#dcddea}#panel .slot h3{margin:0}.slot .row button:last-child{color:var(--rose)}
+@media (max-width:365px){header{padding-inline:10px;gap:6px}#when{gap:7px}.date small{font-size:11px}dialog{padding:15px}}
+@media (max-height:690px){.chat .bubble{font-size:15px;padding:9px 14px}.inbox .contact{padding:5px 9px}.inbox p{min-height:0}.inbox .avatar{height:36px;width:36px}.choice{gap:7px}.opt{padding-block:10px}}
+@media (max-height:520px) and (orientation:landscape){header{right:58%;flex-wrap:wrap}#when{gap:6px}.inbox p{margin-top:6px}.inbox .choice{margin:7px 0 0}.inbox .foot{margin-top:0}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}#flakes{display:none}}

@@ -2,6 +2,8 @@
 const $=q=>document.querySelector(q);
 const main=$('main'), page=$('#page'), modal=$('dialog'), panel=$('#panel'), music=$('audio');
 const paths={
+  phone:'M7 2h10q2 0 2 2v16q0 2-2 2H7q-2 0-2-2V4q0-2 2-2M11 18h2',
+  calendar:'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2M3 10h18M8 3v4M16 3v4',
   music:'M9 18V5l12-2v13M9 9l12-2M9 18a3.5 2.8 0 1 1-7 0 3.5 2.8 0 1 1 7 0M21 16a3.5 2.8 0 1 1-7 0 3.5 2.8 0 1 1 7 0',
   mute:'M9 18V7m3-2 9-2v13M9 18a3.5 2.8 0 1 1-7 0 3.5 2.8 0 1 1 7 0M3 3l18 18',
   menu:'M4 6h16M4 12h16M4 18h11',close:'M6 6l12 12M6 18 18 6',back:'M14 5l-7 7 7 7',right:'M9 5l7 7-7 7',
@@ -13,9 +15,23 @@ const paths={
 const icon=k=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[k]}"/></svg>`;
 const button=(act,html,cls='ghost')=>`<button class="${cls}" data-action="${act}">${html}</button>`;
 const key='salt.episode1.v1';
-let data={trail:[],photos:[],ends:[],music:false,snow:true};
+const data={trail:[],slots:[null,null,null],photos:[],ends:[],music:false,snow:true};
 let playing=false,canSave=true;
-try{const saved=JSON.parse(localStorage.getItem(key));if(saved?.trail?.every(([id,i])=>scenes[id]?.lines[i]||endings[id]))Object.assign(data,saved)}catch{canSave=false}
+function validTrail(t){return Array.isArray(t)&&t.length>0&&t.every(entry=>{
+  if(!Array.isArray(entry))return false;
+  const [id,i]=entry,s=scenes[id];
+  return s?.lines&&Number.isInteger(i)&&i>=0&&(i<s.lines.length||(i===s.lines.length&&!!endings[id]));
+})}
+try{
+  const saved=JSON.parse(localStorage.getItem(key));
+  if(validTrail(saved?.trail))data.trail=saved.trail;
+  data.slots=data.slots.map((_,n)=>validTrail(saved?.slots?.[n])?saved.slots[n]:null);
+  data.photos=Object.keys(album).filter(k=>saved?.photos?.includes(k));
+  data.ends=Object.keys(endings).filter(k=>saved?.ends?.includes(k));
+  data.music=saved?.music===true;data.snow=saved?.snow!==false;
+}catch{canSave=false}
+const photoCount=Object.keys(album).length;
+const visibleEnds=()=>Object.keys(endings).filter(id=>id!=='shift'||data.ends.includes(id));
 function save(){try{localStorage.setItem(key,JSON.stringify(data))}catch{canSave=false}}
 const current=()=>data.trail.at(-1);
 const flags=()=>Object.fromEntries(data.trail.map(([id])=>[id,true]));
@@ -28,7 +44,7 @@ function paint(art){
     const img=new Image();img.alt='';img.src=`art/${art}.webp`;
     img.onload=()=>{if(box.dataset.art===art)box.replaceChildren(img)};
   }
-  $('#flakes').hidden=!data.snow||!['poster','snow','adate','ddate','stop'].includes(art);
+  $('#flakes').hidden=!data.snow||!['poster','snow','adate','ddate','stop','ndate','bella','friends'].includes(art);
 }
 for(let i=0;i<38;i++){
   const snow=document.createElement('i');const r=1+Math.random()*3;
@@ -54,28 +70,29 @@ function render(){
     <svg class="flourish" viewBox="0 0 295 30" aria-hidden="true"><path d="M4 23 Q95 2 225 10 Q240 12 249 19 C232 0 253 -1 255 12 C265 -7 278 0 250 23 Q269 13 291 15"/></svg>
     <p class="subtitle">Три тысячи вопросов</p>
     ${button('play',(current()?'Продолжить':'Начать историю')+icon('arrow'),'primary')}
-    <div class="row">${button('album',icon('album')+'Альбом <span class="count">'+data.photos.length+'/9</span>')}${button(current()?'restart':'info',current()?icon('repeat')+'Заново':icon('book')+'Об игре')}</div></div>`;
+    <div class="row">${button('album',icon('album')+'Альбом <span class="count">'+data.photos.length+'/'+photoCount+'</span>')}${button(current()?'restart':'info',current()?icon('repeat')+'Заново':icon('book')+'Об игре')}</div></div>`;
   }else renderStory();
   page.scrollTop=0;save();
 }
 function renderStory(){
   const [id,i]=current(),s=scenes[id],state=flags();
   paint(s.art);remember(data.photos,s.art);
-  $('#when').innerHTML=`<button class="round" data-action="home" aria-label="На главный экран">${icon('back')}</button><div>${s.date}<small>${s.place}</small></div>`;
+  $('#when').innerHTML=`<button class="round" data-action="phone" aria-label="Телефон Амира и календарь">${icon('phone')}</button><button class="date" data-action="calendar"><span>${s.date}<small>${s.place}</small></span></button>`;
   if(i===s.lines.length){
     remember(data.ends,id);
-    page.innerHTML=`<div class="ending"><div class="kicker">Финал · ${data.ends.length} из 6</div><h1>${endings[id]}</h1>${button('rewind',icon('repeat')+'К развилке','primary')}${button('album',icon('album')+'Альбом')}${button('home','На главный экран','plain')}</div>`;
+    page.innerHTML=`<div class="ending"><div class="kicker">${id==='shift'?'Секретный финал':'Финал · '+data.ends.length+' из '+visibleEnds().length}</div><h1>${endings[id]}</h1>${button('rewind',icon('repeat')+'К развилке','primary')}${button('album',icon('album')+'Альбом')}${button('home','На главный экран','plain')}</div>`;
     return;
   }
   const [who,line]=s.lines[i];
   const choices=i===s.lines.length-1&&Array.isArray(s.next);
-  const options=choices?`<div class="choice">${s.next.map(([label],idx)=>button('pick'+idx,label+icon('right'),'opt')).join('')}</div>`:'';
+  const options=choices?`<div class="choice">${id==='inbox'?contacts(s):s.next.map(([label],idx)=>button('pick'+idx,label+icon('right'),'opt')).join('')}</div>`:'';
   const foot=`<div class="foot">${data.trail.length>1?button('back',icon('back')+'Назад','plain'):''}${choices?'<span>Выбор за тобой</span>':button('next',(endings[id]&&i===s.lines.length-1?'Финал':'Дальше')+icon('arrow'),'next')}</div>`;
   const text=resolve(line,state);
   if(s.place.startsWith('Сообщения')){
-    const messages=s.lines.slice(Math.max(0,i-1),i+1).map(([n,t])=>`<div class="bubble ${n==='Амир'?'me':''}"><b>${n}</b>${resolve(t,state)}</div>`).join('');
+    const messages=s.lines.slice(Math.max(0,i-1),i+1).map(([n,t])=>bubble(id,n,resolve(t,state))).join('');
     page.innerHTML=`<div class="chat" aria-live="polite">${messages}${options}${foot}</div>`;
   }else page.innerHTML=`<div class="story" aria-live="polite"><h1 data-name="${who}">${who}</h1><p>${text}</p>${options}${foot}</div>`;
+  if(id==='inbox'&&choices)page.querySelector('.story').classList.add('inbox');
   const dest=i===s.lines.length-1?s.next:null;
   const preload=Array.isArray(dest)?dest.map(a=>a[1]):[dest];
   for(const target of preload){const next=scenes[resolve(target,state)];if(next&&next.art!==s.art)new Image().src=`art/${next.art}.webp`}
@@ -93,20 +110,27 @@ function step(index){
 }
 function show(title,html){
   panel.innerHTML=`<div class="paneltop"><h2 id="title">${title}</h2><button class="round" aria-label="Закрыть" data-action="close">${icon('close')}</button></div>`+html;
-  if(!modal.open)modal.showModal();modal.scrollTop=0;
+  if(!modal.open)modal.showModal();
+  else panel.querySelector('.round').focus({preventScroll:true});
+  modal.scrollTop=0;
 }
-function menu(){show('Меню',button('album',icon('album')+'Альбом и финалы')+button('snow',data.snow?'Выключить снег':'Включить снег')+button('info','Об игре')+(playing?button('home','На главный экран'):'')+(current()?button('restart','Начать заново'):'')+`<span class="quiet">${canSave?'Прогресс сохраняется в этом браузере.':'Сохранение недоступно. Не закрывай вкладку.'}</span>`)}
+function menu(){show('Меню',(playing?button('phone',icon('phone')+'Телефон и календарь'):'')+(current()||data.slots.some(Boolean)?button('slots','Сохранения'):'')+button('album',icon('album')+'Альбом и финалы')+button('snow',data.snow?'Выключить снег':'Включить снег')+button('info','Об игре')+(playing?button('home','На главный экран'):'')+(current()?button('restart','Начать заново'):'')+`<span class="quiet">${canSave?'Прогресс сохраняется в этом браузере.':'Сохранение недоступно. Не закрывай вкладку.'}</span>`)}
 function gallery(){
   const pics=Object.entries(album).map(([id,title])=>data.photos.includes(id)?button('view:'+id,`<img src="art/${id}.webp" alt="${title}">`,'thumb'):`<button disabled class="thumb" aria-label="Снимок не открыт">${icon('lock')}</button>`).join('');
-  const ends=Object.entries(endings).map(([id,title],i)=>data.ends.includes(id)?`<div class="unlocked">${icon('heart')}${title}</div>`:`<div class="unlocked locked">${icon('lock')}Финал ${i+1}</div>`).join('');
-  show(`Альбом · ${data.photos.length}/9`,`<div class="grid">${pics}</div><h3>Финалы · ${data.ends.length}/6</h3>${ends}`);
+  const ends=visibleEnds().map((id,i)=>data.ends.includes(id)?`<div class="unlocked">${icon('heart')}${endings[id]}</div>`:`<div class="unlocked locked">${icon('lock')}Финал ${i+1}</div>`).join('');
+  show(`Альбом · ${data.photos.length}/${photoCount}`,`<div class="grid">${pics}</div><h3>Финалы · ${data.ends.length}/${visibleEnds().length}</h3>${ends}`);
 }
 function act(a){
   if(a==='menu')return menu();
+  if(a==='slots')return slots();
+  if(a==='phone')return phone();
+  if(a==='calendar')return calendar();
+  if(a.startsWith('thread:'))return thread(a.slice(7));
+  if(/^(store|storeNow|load|restore):[012]$/.test(a))return slotAction(a.split(':')[0],Number(a.at(-1)));
   if(a==='snow'){data.snow=!data.snow;save();paint($('#picture').dataset.art);return menu()}
   if(a==='album')return gallery();
   if(a.startsWith('view:')){const id=a.slice(5);return show(album[id],`<img class="full" src="art/${id}.webp" alt="${album[id]}">`+button('album','Назад в альбом'))}
-  if(a==='info')return show('Сальтимбокка','<p>Уфа, декабрь. Ты — Амир, студент третьего курса Башмеда. До олимпиады неделя. С кем её провести и что рассказать друзьям, решать тебе.</p><p>Касайся иллюстрации, чтобы читать дальше. В моменты выбора нажми на свой ответ. Кнопка «Назад» отменяет ход.</p><p>По первому тому ранобэ Амицу Кавусаро «Почему моя обычная студенческая жизнь превратилась в Сальтимбокку?». Свидания и финалы — альтернативные события.</p><p>Иллюстрации на основе обложки тома · Nano Banana 2. Музыка — «Декабрь в Затоне».</p>'+button('close','Понятно','primary'));
+  if(a==='info')return show('Сальтимбокка · 0.2','<p>Уфа, декабрь. Ты — Амир, студент третьего курса Башмеда. До олимпиады неделя. С кем её провести и что рассказать друзьям, решать тебе.</p><p>Касайся иллюстрации, чтобы читать дальше. В моменты выбора нажми на свой ответ. Кнопка «Назад» отменяет ход. Коснись даты, чтобы увидеть планы, или телефона, чтобы перечитать переписку. В меню есть три слота сохранения.</p><p>По первому тому ранобэ Амицу Кавусаро «Почему моя обычная студенческая жизнь превратилась в Сальтимбокку?». Свидания и финалы — альтернативные события.</p><p>Иллюстрации на основе обложки тома · Nano Banana 2. Музыка — «Декабрь в Затоне».</p>'+button('close','Понятно','primary'));
   if(a==='restart')return show('Сначала?',`<p>Текущее прохождение сбросится. Иллюстрации и финалы останутся в альбоме.</p>${button('new','Начать заново','primary')}${button('close','Отмена')}`);
   modal.close();
   if(a==='close')return;
