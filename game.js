@@ -51,7 +51,7 @@ document.addEventListener('visibilitychange',()=>setSound());
 function render(){
   main.classList.toggle('reading',playing);
   if(!playing){
-    paint('poster');score('');
+    paint(frame('',0));score('');
     $('#when').innerHTML=`${icon('pin')} Уфа`;
     page.innerHTML=`<div class="home"><div class="kicker">Эпизод 01</div><h1>Сальтимбокка</h1>
     <svg class="flourish" viewBox="0 0 295 30" aria-hidden="true"><path d="M4 23 Q95 2 225 10 Q240 12 249 19 C232 0 253 -1 255 12 C265 -7 278 0 250 23 Q269 13 291 15"/></svg>
@@ -63,7 +63,8 @@ function render(){
 }
 function renderStory(){
   const [id,i]=current(),s=scenes[id],state=flags();
-  paint(s.art,id,i);score(id);remember(data.photos,s.art);
+  const shot=frame(id,i);
+  paint(shot);score(id);remember(data.photos,shot.art);
   $('#when').innerHTML=`<button class="round" data-action="phone" aria-label="Телефон Амира и календарь">${icon('phone')}</button><button class="date" data-action="calendar"><span>${s.date}<small>${s.place}</small></span></button>`;
   if(i===s.lines.length){
     remember(data.ends,id);
@@ -83,7 +84,8 @@ function renderStory(){
   if(choices&&picker)page.querySelector('.story').classList.add('inbox',id);
   const dest=i===s.lines.length-1?s.next:null;
   const preload=Array.isArray(dest)?dest.map(a=>a[1]):[dest];
-  for(const target of preload){const next=scenes[resolve(target,state)];if(next&&next.art!==s.art)new Image().src=`art/${next.art}.webp`}
+  if(shots[id]?.some(([start])=>start===i+2))preloadShot(id,i+1);
+  for(const target of preload){const next=resolve(target,state);if(scenes[next])preloadShot(next)}
 }
 function step(index){
   const [id,i]=current(),s=scenes[id];
@@ -161,7 +163,7 @@ function act(a){
   }
   if(a==='album')return gallery();
   if(a.startsWith('view:')){const id=a.slice(5);return show(album[id],`<img class="full" src="art/${id}.webp" alt="${album[id]}">`+button('album','Назад в альбом'))}
-  if(a==='info')return show('Сальтимбокка · 0.5','<p>Уфа, декабрь. Ты — Амир, студент третьего курса Башмеда. До олимпиады неделя. С кем её провести и что рассказать друзьям, решать тебе.</p><p>Касайся иллюстрации, чтобы читать дальше. В моменты выбора нажми на свой ответ. Кнопка «Назад» отменяет ход. Коснись даты, чтобы увидеть планы, или телефона, чтобы перечитать переписку. В субботу вечером можно написать кому-нибудь или остаться дома. От предыдущих встреч и твоих поступков зависит, кто захочет увидеться снова. В меню есть три слота сохранения. Через «Мои решения» можно вернуться к любому сделанному выбору.</p><p>По первому тому ранобэ Амицу Кавусаро «Почему моя обычная студенческая жизнь превратилась в Сальтимбокку?». «Приоритеты» — финал по книге. Свидания и остальные финалы — альтернативные события. После любого финала можно прочитать короткую историю Амины «Когда ты в меня веришь».</p><p>Иллюстрации на основе обложки тома · Nano Banana 2. Оригинальная музыка: «Декабрь в Затоне», «Большая перемена», «Под гирляндами», «Сто вопросов».</p>'+button('close','Понятно','primary'));
+  if(a==='info')return show('Сальтимбокка · 0.5.1','<p>Уфа, декабрь. Ты — Амир, студент третьего курса Башмеда. До олимпиады неделя. С кем её провести и что рассказать друзьям, решать тебе.</p><p>Касайся иллюстрации, чтобы читать дальше. В моменты выбора нажми на свой ответ. Кнопка «Назад» отменяет ход. Коснись даты, чтобы увидеть планы, или телефона, чтобы перечитать переписку. В субботу вечером можно написать кому-нибудь или остаться дома. От предыдущих встреч и твоих поступков зависит, кто захочет увидеться снова. В меню есть три слота сохранения. Через «Мои решения» можно вернуться к любому сделанному выбору.</p><p>По первому тому ранобэ Амицу Кавусаро «Почему моя обычная студенческая жизнь превратилась в Сальтимбокку?». «Приоритеты» — финал по книге. Свидания и остальные финалы — альтернативные события. После любого финала можно прочитать короткую историю Амины «Когда ты в меня веришь».</p><p>Иллюстрации на основе обложки тома · Nano Banana 2. Оригинальная музыка: «Декабрь в Затоне», «Большая перемена», «Под гирляндами», «Сто вопросов».</p>'+button('close','Понятно','primary'));
   if(a==='restart')return show('Сначала?',`<p>Текущее прохождение сбросится. Иллюстрации и финалы останутся в альбоме.</p>${button('new','Начать заново','primary')}${button('close','Отмена')}`);
   modal.close();
   if(a==='close')return;

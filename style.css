@@ -7,7 +7,7 @@ main{width:min(100%,520px);height:100vh;height:100dvh;min-height:535px;display:f
 @media (min-width:560px) and (min-height:740px){main{height:min(95dvh,950px);width:min(54dvh,490px);border-radius:28px;outline:1px solid #fff3}}
 #picture,.shade,#flakes,#picture img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1;overflow:hidden}
 #picture img{object-fit:cover;object-position:50% 34%;z-index:auto}
-#picture>img,.set{animation:arrive .48s ease both}
+#picture>img,.set:not(.same-location){animation:arrive .3s ease both}
 .set,.figure{position:absolute;inset:0}
 .figure{transform-origin:50% 26%}
 .figure:not([data-actor=lecture]){--zoom:1.26;--shift:7%;transform:translateY(var(--shift)) scale(var(--zoom))}
@@ -15,7 +15,7 @@ main{width:min(100%,520px);height:100vh;height:100dvh;min-height:535px;display:f
 .figure[data-actor=bella]{transform-origin:50% 25%}
 .figure :is(.happy,.shy,.blink){opacity:0}
 .figure :is(.happy,.shy){transition:opacity .17s ease-out}
-.set[data-mood=happy] .happy,.set[data-mood=shy] .shy{opacity:1}
+.figure[data-mood=happy] .happy,.figure[data-mood=shy] .shy{opacity:1}
 @media (prefers-reduced-motion:no-preference){
  main:not(.still) .figure:not([data-actor=lecture]){animation:breathe 4.7s ease-in-out infinite}
  main:not(.still) .figure .blink{animation:blink 8.6s linear infinite}
@@ -28,7 +28,7 @@ main.still *{animation:none!important;transition:none!important}main.still #flak
 main:has(dialog[open]) :is(.figure,.blink,#flakes i){animation-play-state:paused!important}
 .setting{justify-content:space-between}.setting span{font-size:14px;color:#c5c6db}.setting[aria-pressed=true] span{color:var(--rose)}
 #flakes i{position:absolute;top:-8%;border-radius:50%;background:white;box-shadow:0 0 6px #ffffff90;animation:fall linear infinite}
-@keyframes arrive{from{opacity:0;transform:scale(1.045)}to{opacity:1;transform:none}}
+@keyframes arrive{from{opacity:.55;transform:scale(1.02)}to{opacity:1;transform:none}}
 @keyframes fall{from{transform:translate(0,-5vh)}to{transform:translate(-45px,120vh)}}
 @keyframes up{from{opacity:.15;transform:translateY(7px)}to{opacity:1;transform:none}}
 .shade{background:linear-gradient(#080e2394,transparent 19%,transparent 42%,#0d112767 54%,#10152de8 75%,#10142d 99%)}
@@ -87,6 +87,34 @@ dialog:modal,dialog::backdrop{overscroll-behavior:contain}dialog::backdrop{overf
 @media(max-height:740px) and (orientation:portrait){.figure:not([data-actor=lecture]){--shift:12%}}
 @media(max-height:615px) and (orientation:portrait){.figure:not([data-actor=lecture]){--shift:17%;--zoom:1.18}}
 @media(max-height:520px) and (orientation:landscape){.figure:not([data-actor=lecture]){--shift:11%;--zoom:1.45}#picture .figure:not([data-actor=lecture]) img{object-fit:contain}}
+/* Keep faces aligned as the dialogue moves between seats. */
+.set[data-count="1"] .figure[data-actor=dean]{--shift:5%;--zoom:1.45;transform-origin:50% 45%}
+.set[data-count="1"] .figure[data-actor=aminaCoat]{--shift:13%;--zoom:1.12}
+.set .figure[data-actor=amina]{--center:57%}
+@media(max-height:740px) and (orientation:portrait){
+ .set[data-count="1"] .figure[data-actor=dean]{--shift:14%}
+ .set[data-count="1"] .figure[data-actor=aminaCoat]{--shift:19%}
+ .set[data-count="1"] .figure:is([data-actor=misha],[data-actor=cadet],[data-actor=cashier],[data-actor=milana]){--shift:21%}
+}
+.set:is([data-count="2"],[data-count="3"]) .figure{
+  --size:1;--width:96%;--zoom:var(--size);--shift:0%;--head:.235;
+  inset:auto;left:var(--seat);width:var(--width);aspect-ratio:768/1376;
+  top:35%;translate:calc(0% - var(--center,50%)) calc(-100% * var(--head));
+  transform-origin:var(--center,50%) calc(100% * var(--head));
+  transition:filter .18s ease,scale .18s ease;animation-delay:var(--delay)!important;
+}
+.set[data-count="3"] .figure{--width:78%}
+.set:is([data-count="2"],[data-count="3"]) .figure[data-actor=warden]{--head:.42;--size:1.36}
+.set:is([data-count="2"],[data-count="3"]) .figure[data-actor=aminaCoat]{--head:.22}
+.set:is([data-count="2"],[data-count="3"]) .figure:not(.listening){z-index:1}
+.figure.listening{filter:brightness(.76) saturate(.82);scale:.95}
+.figure .blink{animation-delay:var(--delay,0s)!important}
+@media(max-height:740px) and (orientation:portrait){.set:is([data-count="2"],[data-count="3"]) .figure{top:41%}}
+@media(max-height:615px) and (orientation:portrait){.set:is([data-count="2"],[data-count="3"]) .figure{top:47%}}
+@media(max-height:520px) and (orientation:landscape){
+ .set:is([data-count="2"],[data-count="3"]) .figure{top:48%}
+ .set[data-count="1"] .figure:not([data-actor=lecture]){--shift:17%}
+}
 .saturday .choice{grid-template-columns:repeat(2,minmax(0,1fr))}.saturday .contact{gap:8px;font-size:14px}.saturday .contact svg:last-child{display:none}.saturday .contact:last-child{font-size:13px;line-height:1.2}.saturday .contact:last-child svg{margin:0;width:25px}
 @media(max-width:365px){.saturday.story{padding-inline:10px}.saturday .contact{font-size:13px;padding:4px 6px;gap:6px}.saturday .avatar{width:31px;height:31px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}#flakes{display:none}}
