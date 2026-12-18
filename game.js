@@ -66,17 +66,17 @@ function renderStory(){
   $('#when').innerHTML=`<button class="round" data-action="phone" aria-label="Телефон Амира и календарь">${icon('phone')}</button><button class="date" data-action="calendar"><span>${s.date}<small>${s.place}</small></span></button>`;
   if(i===s.lines.length){
     remember(data.ends,id);
-    page.innerHTML=`<div class="ending"><div class="kicker">${id==='shift'?'Секретный финал':'Финал · '+data.ends.length+' из '+visibleEnds().length}</div><h1>${endings[id]}</h1>${button('rewind',icon('repeat')+'К развилке','primary')}${button('album',icon('album')+'Альбом')}${button('home','На главный экран','plain')}</div>`;
+    page.innerHTML=`<div class="ending"><div class="kicker">${id==='shift'?'Секретный финал':'Финал · '+data.ends.length+' из '+visibleEnds().length}</div><h1>${endings[id]}</h1>${button('extra',icon('book')+'История Амины','primary')}${button('rewind',icon('repeat')+'К развилке')}${button('album',icon('album')+'Альбом')}${button('home','На главный экран','plain')}</div>`;
     return;
   }
   const [who,line]=s.lines[i];
   const choices=i===s.lines.length-1&&Array.isArray(s.next);
   const options=choices?`<div class="choice">${id==='inbox'?contacts(s):s.next.map(([label],idx)=>button('pick'+idx,label+icon('right'),'opt')).join('')}</div>`:'';
-  const foot=`<div class="foot">${data.trail.length>1?button('back',icon('back')+'Назад','plain'):''}${choices?'<span>Выбор за тобой</span>':button('next',(endings[id]&&i===s.lines.length-1?'Финал':'Дальше')+icon('arrow'),'next')}</div>`;
+  const foot=`<div class="foot">${data.trail.length>1?button('back',icon('back')+'Назад','plain'):''}${choices?'<span>Выбор за тобой</span>':button('next',(i===s.lines.length-1&&s.extra?'К финалу':endings[id]&&i===s.lines.length-1?'Финал':'Дальше')+icon('arrow'),'next')}</div>`;
   const text=resolve(line,state);
   if(s.place.startsWith('Сообщения')){
     const messages=s.lines.slice(Math.max(0,i-1),i+1).map(([n,t])=>bubble(id,n,resolve(t,state))).join('');
-    page.innerHTML=`<div class="chat" aria-live="polite">${messages}${options}${foot}</div>`;
+    page.innerHTML=`<div class="chat" aria-live="polite">${s.thread?'<span class="chatTitle">'+s.thread+'</span>':''}${messages}${options}${foot}</div>`;
   }else page.innerHTML=`<div class="story" aria-live="polite"><h1 data-name="${who}">${who}</h1><p>${text}</p>${options}${foot}</div>`;
   if(id==='inbox'&&choices)page.querySelector('.story').classList.add('inbox');
   const dest=i===s.lines.length-1?s.next:null;
@@ -86,14 +86,17 @@ function renderStory(){
 function step(index){
   const [id,i]=current(),s=scenes[id];
   if(i>=s.lines.length)return;
-  if(i+1<s.lines.length||!s.next)data.trail.push([id,i+1]);
+  if(s.extra&&i===s.lines.length-1){
+    while(data.trail.length&&scenes[current()[0]].extra)data.trail.pop();
+    if(!current())playing=false;
+  }else if(i+1<s.lines.length||!s.next)data.trail.push([id,i+1]);
   else{
     const to=Array.isArray(s.next)?s.next[index]?.[1]:s.next;
     if(!to)return;
     data.trail.push([resolve(to,flags()),0]);
   }
   render();
-  if(current()[0]!==id)effect(current()[0]);
+  if(current()&&current()[0]!==id)effect(current()[0]);
 }
 function show(title,html){
   panel.innerHTML=`<div class="paneltop"><h2 id="title">${title}</h2><button class="round" aria-label="Закрыть" data-action="close">${icon('close')}</button></div>`+html;
@@ -101,7 +104,36 @@ function show(title,html){
   else panel.querySelector('.round').focus({preventScroll:true});
   modal.scrollTop=0;
 }
-function menu(){show('Меню',(playing?button('phone',icon('phone')+'Телефон и календарь'):'')+(current()||data.slots.some(Boolean)?button('slots','Сохранения'):'')+button('album',icon('album')+'Альбом и финалы')+button('settings','Звук и движение')+button('info','Об игре')+(playing?button('home','На главный экран'):'')+(current()?button('restart','Начать заново'):'')+`<span class="quiet">${canSave?'Прогресс сохраняется в этом браузере.':'Сохранение недоступно. Не закрывай вкладку.'}</span>`)}
+function menu(){show('Меню',(playing?button('phone',icon('phone')+'Телефон и календарь')+button('choices',icon('repeat')+'Мои решения'):'')+(current()||data.slots.some(Boolean)?button('slots','Сохранения'):'')+button('album',icon('album')+'Альбом и финалы')+button('settings','Звук и движение')+button('info','Об игре')+(playing?button('home','На главный экран'):'')+(current()?button('restart','Начать заново'):'')+`<span class="quiet">${canSave?'Прогресс сохраняется в этом браузере.':'Сохранение недоступно. Не закрывай вкладку.'}</span>`)}
+// Rebuild the choices from the active slot only. Older saves can skip scenes
+// added later: if the target has changed, show the place rather than guess.
+function decisions(){
+  const state={},list=[];
+  data.trail.forEach(([id,line],index)=>{
+    state[id]=true;
+    const s=scenes[id],nextId=data.trail[index+1]?.[0];
+    if(!nextId||!Array.isArray(s.next)||line!==s.lines.length-1)return;
+    const match=s.next.filter(([,to])=>resolve(to,state)===nextId);
+    list.push({index,date:s.date,place:s.place,label:match.length===1?match[0][0]:'Вернуться к выбору'});
+  });
+  return list.reverse();
+}
+function choiceLog(){
+  const rows=decisions().map(({index,date,place,label})=>button('review:'+index,
+    `<span><small>${date} · ${place}</small>${label}</span>${icon('right')}`,'decision')).join('');
+  show('Мои решения',rows||'<p>Здесь появятся твои решения. К каждому можно будет вернуться.</p>');
+}
+function revisit(action,index){
+  const decision=decisions().find(item=>item.index===index);
+  if(!decision)return choiceLog();
+  if(action==='review'){
+    show('Изменить решение?',`<p>${decision.date} · ${decision.place}</p><p>Все ходы после этого выбора отменятся. Слоты, иллюстрации и финалы сохранятся.</p>`+
+      button('choices','Отмена')+button('jump:'+index,'Вернуться к выбору','primary'));
+    panel.querySelector('[data-action=choices]').focus();return;
+  }
+  data.trail=data.trail.slice(0,index+1);modal.close();render();
+  page.querySelector('.choice button').focus();
+}
 function gallery(){
   const pics=Object.entries(album).map(([id,title])=>data.photos.includes(id)?button('view:'+id,`<img src="art/${id}.webp" alt="${title}">`,'thumb'):`<button disabled class="thumb" aria-label="Снимок не открыт">${icon('lock')}</button>`).join('');
   const ends=visibleEnds().map((id,i)=>data.ends.includes(id)?`<div class="unlocked">${icon('heart')}${endings[id]}</div>`:`<div class="unlocked locked">${icon('lock')}Финал ${i+1}</div>`).join('');
@@ -109,6 +141,10 @@ function gallery(){
 }
 function act(a){
   if(a==='menu')return menu();
+  if(a==='choices')return choiceLog();
+  if(/^(review|jump):\d+$/.test(a)){
+    const [action,index]=a.split(':');return revisit(action,Number(index));
+  }
   if(a==='slots')return slots();
   if(a==='phone')return phone();
   if(a==='calendar')return calendar();
@@ -123,12 +159,13 @@ function act(a){
   }
   if(a==='album')return gallery();
   if(a.startsWith('view:')){const id=a.slice(5);return show(album[id],`<img class="full" src="art/${id}.webp" alt="${album[id]}">`+button('album','Назад в альбом'))}
-  if(a==='info')return show('Сальтимбокка · 0.3','<p>Уфа, декабрь. Ты — Амир, студент третьего курса Башмеда. До олимпиады неделя. С кем её провести и что рассказать друзьям, решать тебе.</p><p>Касайся иллюстрации, чтобы читать дальше. В моменты выбора нажми на свой ответ. Кнопка «Назад» отменяет ход. Коснись даты, чтобы увидеть планы, или телефона, чтобы перечитать переписку. В меню есть три слота сохранения.</p><p>По первому тому ранобэ Амицу Кавусаро «Почему моя обычная студенческая жизнь превратилась в Сальтимбокку?». Свидания и финалы — альтернативные события.</p><p>Иллюстрации на основе обложки тома · Nano Banana 2. Оригинальная музыка: «Декабрь в Затоне», «Большая перемена», «Под гирляндами», «Сто вопросов».</p>'+button('close','Понятно','primary'));
+  if(a==='info')return show('Сальтимбокка · 0.4','<p>Уфа, декабрь. Ты — Амир, студент третьего курса Башмеда. До олимпиады неделя. С кем её провести и что рассказать друзьям, решать тебе.</p><p>Касайся иллюстрации, чтобы читать дальше. В моменты выбора нажми на свой ответ. Кнопка «Назад» отменяет ход. Коснись даты, чтобы увидеть планы, или телефона, чтобы перечитать переписку. В меню есть три слота сохранения. Через «Мои решения» можно вернуться к любому сделанному выбору.</p><p>По первому тому ранобэ Амицу Кавусаро «Почему моя обычная студенческая жизнь превратилась в Сальтимбокку?». «Приоритеты» — финал по книге. Свидания и остальные финалы — альтернативные события. После любого финала можно прочитать короткую историю Амины «Когда ты в меня веришь».</p><p>Иллюстрации на основе обложки тома · Nano Banana 2. Оригинальная музыка: «Декабрь в Затоне», «Большая перемена», «Под гирляндами», «Сто вопросов».</p>'+button('close','Понятно','primary'));
   if(a==='restart')return show('Сначала?',`<p>Текущее прохождение сбросится. Иллюстрации и финалы останутся в альбоме.</p>${button('new','Начать заново','primary')}${button('close','Отмена')}`);
   modal.close();
   if(a==='close')return;
   if(a==='home')playing=false;
   if(a==='play'||a==='new'){playing=true;if(a==='new'||!current())data.trail=[['start',0]];setSound(true)}
+  if(a==='extra'&&current()&&endings[current()[0]])data.trail.push(['aigul',0]);
   if(a==='next')return step();
   if(a.startsWith('pick'))return step(Number(a.at(-1)));
   if(a==='back'&&data.trail.length>1)data.trail.pop();

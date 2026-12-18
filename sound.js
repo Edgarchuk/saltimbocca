@@ -2,9 +2,9 @@
 // One streaming music element. Foley is synthesised locally, only after a gesture.
 const tracks={december:'Декабрь в Затоне',lunch:'Большая перемена',lights:'Под гирляндами',paper:'Сто вопросов'};
 const cues={
-  lunch:'corridor mandarin lunch print copies notice cards duo walkHome brothers cashier club gameNight doubles together',
-  lights:'cafe more crumbs ride scarf meet honest aWalk dWalk draw skate cat tea trees star table forks vestibule pickup shift',
-  paper:'night call saved exam key admit lie alone'
+  lunch:'bench rollCall mission wakeCall soloAlarm spin storage assistant sundayChat workshop cheatSheet breakTime attendance neighbor arrivals buffet seven congratulate corridor mandarin lunch print copies notice cards duo walkHome brothers cashier club gameNight doubles together',
+  lights:'drawing aigul cafe more crumbs ride scarf meet honest aWalk dWalk draw skate cat tea trees star table forks vestibule pickup shift',
+  paper:'variant split noDeal four writeSolo results halfTruth trust forwarded comeClean night call saved exam key admit lie alone'
 };
 function theme(id){return Object.keys(cues).find(k=>cues[k].split(' ').includes(id))||'december'}
 let fxContext,noiseBuffer,fxBus,fadeTimer,activeTrack='december',requestedTrack='december';
@@ -50,7 +50,7 @@ function effect(id){
     }
   }else if(id==='stop'||id==='ride'){
     tone(64,0,3.8,.044,91);rustle(118,0,3.9,.26,.68);rustle(980,.4,1.3,.063,.17);
-  }else if(['mandarin','cafe','table'].includes(id)){
+  }else if(['buffet','mandarin','cafe','table'].includes(id)){
     for(const f of [1320,2040,2830])tone(f,.09,.55,.013);
     rustle(330,0,2.1,.07,.2);
   }

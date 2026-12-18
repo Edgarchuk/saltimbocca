@@ -1,7 +1,8 @@
 'use strict';
 // All face layers use the same registration as the original 768 × 1376 portrait.
 // Move the entire portrait, never the individual eyes or glasses.
-const actors={corridor:'nastya',mandarin:'amina',lunch:'adelina',landing:'kamila',vestibule:'bella'};
+const actors={corridor:'nastya',mandarin:'amina',lunch:'adelina',landing:'kamila',vestibule:'bella',
+  bench:'amina',neighbor:'kamila',buffet:'adelina',congratulate:'amina',key:'kamila',halfTruth:'kamila'};
 const outdoor=new Set(['poster','snow','adate','ddate','stop','ndate','bella','friends']);
 const lectureFaces={start:['','happy','happy','',''],slippers:['happy','happy'],rules:['','','shy'],plan:['happy']};
 function pose(id,i){
