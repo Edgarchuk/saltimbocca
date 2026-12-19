@@ -65,7 +65,7 @@ function meetings({at,done,f,today}){
   if(at('star',1))rows.push({day:15,name:'Настя',label:'Кино вдвоём',status:'Договорились'});
   return rows;
 }
-function agenda(book){
+function agenda(book,focusToday=false){
   const {today,at,done,f}=book,days=new Map();
   const add=(day,text)=>days.set(day,[...(days.get(day)||[]),text]);
   for(const [id] of data.trail){
@@ -80,7 +80,12 @@ function agenda(book){
   if(f.workshop||f.cheatSheet||f.breakTime)add(13,f.workshop?'Общий разбор':f.cheatSheet?'Шпаргалка для своих':'Перерыв с друзьями');
   if(done('admit'))add(16,'Пересдача');
   for(const {day,label,name,status} of meetings(book))add(day,`${label} · ${name}<small>${status}</small>`);
-  return [...days].sort(([a],[b])=>a-b).map(([day,rows])=>`<li ${day===today?'aria-current="date"':''}><b>${['Пн','Вт','Ср','Чт','Пт','Сб','Вс'][day%7]} ${day}</b><span>${rows.join('<br>')}</span></li>`).join('');
+  const sorted=[...days].sort(([a],[b])=>a-b);
+  const list=entries=>entries.map(([day,rows])=>`<li ${day===today?'aria-current="date"':''}><b>${['Пн','Вт','Ср','Чт','Пт','Сб','Вс'][day%7]} ${day}</b><span>${rows.join('<br>')}</span></li>`).join('');
+  if(!focusToday)return list(sorted);
+  const past=list(sorted.filter(([d])=>d<today));
+  const upcoming=list(sorted.filter(([d])=>d>=today));
+  return upcoming+(past?`<li class="pastDays"><details><summary>Прошедшие дни</summary><ol class="agenda">${past}</ol></details></li>`:'');
 }
 const firstNotes={
   Настя:'Ещё глаза не открыл, а мы с Настей уже что-то делим. Спросить бы сначала, что именно.',

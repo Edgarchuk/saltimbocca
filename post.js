@@ -93,6 +93,8 @@ function stamp([id,i]){
 // line. Never derive an earlier message from current flags or the global album.
 function mailbox(){
   const threads=new Map(),unread=new Map(),jobs=new Map(),state={};
+  const {booked}=spending();
+  const replies={onDuty:8,stop:10,congratulate:12};
   let entry,sceneTime,day;
   function append(name,who,text,visible=false,optional=false){
     const messages=threads.get(name)||[];
@@ -130,6 +132,8 @@ function mailbox(){
     sceneTime=scenes[id];day=parseInt(sceneTime.date,10);
     visit(state,entry);
     const name=threadName(sceneTime,state,i),line=sceneTime.lines[i];
+    const gift=i===0&&booked.get(replies[id]);
+    if(gift&&gift.index<index&&state[gift.after])append(gift.name,gift.name,gift.reply,false,true);
     // A due message may be in the very DM opening on this step (Камила).
     // Put it before the scripted line: the active chat consumes the receipt.
     for(const [person,job] of jobs){

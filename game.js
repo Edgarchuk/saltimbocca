@@ -119,7 +119,7 @@ function renderStory(readMode){
   main.classList.toggle('chapter',chapter);
   const day=chapter?`<strong>${weekdays[parseInt(s.date,10)-7]}${flourish}</strong>`:'';
   $('#when').innerHTML=`<button class="round" data-action="phone" aria-label="Телефон Амира">${icon('phone')}</button><button class="date" data-action="calendar"><span>${day}${s.date}<small>${s.place}</small></span></button><button class="round" id="inboxAlert" data-action="alerts"></button>`;
-  updateNotice();
+  updateNotice();markFreeTime();
   if(i===s.lines.length){
     remember(data.ends,id);
     main.classList.add('finale');
@@ -144,7 +144,7 @@ function renderStory(readMode){
     page.innerHTML=`<div class="story"><h1 data-name="${who}">${who}${thought?'<small>про себя</small>':''}</h1><p>${thought?'<em>'+text+'</em>':text}</p>${options}${foot}</div>`;
   }
   if(choices&&picker)page.querySelector('.story').classList.add('inbox',id);
-  beginLine(passage(current(),state),choices||(i===s.lines.length-1&&(endings[id]||s.extra)),readMode);
+  beginLine(passage(current(),state),!!spareSlot()||choices||(i===s.lines.length-1&&(endings[id]||s.extra)),readMode);
   const dest=i===s.lines.length-1?s.next:null;
   const preload=Array.isArray(dest)?dest.map(a=>a[1]):[dest];
   if(shots[id]?.some(([start])=>start===i+2))preloadShot(id,i+1);
@@ -230,6 +230,10 @@ function decisions(){
 // cut that tuple just before the chosen action, including after a reload.
 function allDecisions(){
   const list=decisions();
+  for(const plan of spending().booked.values()){
+    const {index,offset,label,cost,time}=plan;
+    list.push({index,offset,plan:true,date:scenes[data.trail[index][0]].date,place:'Планы · '+time,label:label+' · '+planCost(cost)});
+  }
   const verbs={write:'Написать',later:'Отложить ответ',reply:'Отправить фото'};
   data.trail.forEach(([id,,,events],index)=>{
     if(!Array.isArray(events))return;
@@ -259,7 +263,7 @@ function revisit(action,index,offset){
   if(offset!=null){
     const [id,i,choice,events]=current();
     data.trail[index]=offset?[id,i,choice,events.slice(0,offset)]:choice==null?[id,i]:[id,i,choice];
-    dismiss();render();return chats();
+    dismiss();render();return decision.plan?calendar():chats();
   }
   dismiss();render();
   page.querySelector(reader.printing?'.reveal':'.choice button').focus();
@@ -297,7 +301,7 @@ function act(a){
   }
   if(a==='album')return gallery();
   if(a.startsWith('view:')){const id=a.slice(5);return show(album[id],`<img class="full" src="art/${id}.webp" alt="${album[id]}">`+button('album','Назад в альбом'))}
-  if(a==='info')return show('Сальтимбокка · 0.6.1','<p>Уфа, декабрь. Ты — Амир, студент третьего курса Башмеда. До олимпиады неделя. С кем её провести и что рассказать друзьям, решать тебе.</p><p>Чтобы послушать музыку на обложке, нажми «Включить музыку». Во время игры звук переключается кнопкой с нотой вверху.</p><p>Коснись иллюстрации, чтобы раскрыть реплику. Ещё раз — чтобы читать дальше. Внизу, в «Чтении», можно менять скорость, включать авточтение, перечитывать диалог и убирать интерфейс. В переписке листай сообщения пальцем и нажимай «Дальше». Курсивом выделены мысли Амира, они остаются при нём. В моменты выбора нажми на свой ответ. Кнопка «Назад» отменяет ход. Коснись даты, чтобы увидеть планы, телефона, чтобы открыть приложения, или значка чата рядом с датой, чтобы прочитать новые сообщения. Во вторник и субботу загляни в «Чаты»: можно написать первым. Чтобы вернуться к ответу позже, нажми «Отложить». Время идёт только вместе с историей. В субботу вечером можно написать кому-нибудь или остаться дома. От предыдущих встреч и твоих поступков зависит, кто захочет увидеться снова. В меню есть три слота сохранения. Через «Мои решения» можно вернуться к любому сделанному выбору.</p><p>По первому тому ранобэ Амицу Кавусаро «Почему моя обычная студенческая жизнь превратилась в Сальтимбокку?». «Приоритеты» — финал по книге. Свидания и остальные финалы — альтернативные события. После любого финала можно прочитать короткую историю Амины «Когда ты в меня веришь».</p><p>Иллюстрации на основе обложки тома · Nano Banana 2. Оригинальная музыка: '+Object.values(tracks).map(name=>'«'+name+'»').join(', ')+'.</p>'+button('close','Понятно','primary'));
+  if(a==='info')return show('Сальтимбокка · 0.7','<p>Уфа, декабрь. Ты — Амир, студент третьего курса Башмеда. До олимпиады неделя. С кем её провести и что рассказать друзьям, решать тебе.</p><p>Чтобы послушать музыку на обложке, нажми «Включить музыку». Во время игры звук переключается кнопкой с нотой вверху.</p><p>Коснись иллюстрации, чтобы раскрыть реплику. Ещё раз — чтобы читать дальше. Внизу, в «Чтении», можно менять скорость, включать авточтение, перечитывать диалог и убирать интерфейс. В переписке листай сообщения пальцем и нажимай «Дальше». Курсивом выделены мысли Амира, они остаются при нём. В моменты выбора нажми на свой ответ. Кнопка «Назад» отменяет ход. Коснись даты, чтобы увидеть планы. Если под ней появилась надпись «Есть время», можно выбрать одно дело или просто читать дальше. У Амира 160 ₽ на мелочи. На учёбу и свидания их тратить не нужно. Нажми на телефон, чтобы открыть приложения, или на значок чата рядом с датой, чтобы прочитать новые сообщения. Во вторник и субботу загляни в «Чаты»: можно написать первым. Чтобы вернуться к ответу позже, нажми «Отложить». Время идёт только вместе с историей. В субботу вечером можно написать кому-нибудь или остаться дома. От предыдущих встреч и твоих поступков зависит, кто захочет увидеться снова. В меню есть три слота сохранения. Через «Мои решения» можно вернуться к любому сделанному выбору.</p><p>По первому тому ранобэ Амицу Кавусаро «Почему моя обычная студенческая жизнь превратилась в Сальтимбокку?». «Приоритеты» — финал по книге. Свидания и остальные финалы — альтернативные события. После любого финала можно прочитать короткую историю Амины «Когда ты в меня веришь».</p><p>Иллюстрации на основе обложки тома · Nano Banana 2. Оригинальная музыка: '+Object.values(tracks).map(name=>'«'+name+'»').join(', ')+'.</p>'+button('close','Понятно','primary'));
   if(a==='restart')return show('Новая игра?',`<p>Новая история заменит автосохранение. Сохрани этот ход в слоте, если хочешь к нему вернуться. Слоты, иллюстрации и финалы останутся.</p>${button('slots','Сохранить в слоте','primary')}${button('close','Отмена')}${button('new','Начать заново','plain')}`);
   if(a==='close')return dismiss(true);
   dismiss();

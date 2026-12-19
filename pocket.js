@@ -55,7 +55,9 @@ function phone(){
   const grid=apps.map(([a,k,title])=>button(a,`<span>${icon(k)}${k==='chats'?badge(box.count):''}</span>${title}`,'appIcon')).join('');
   const list=contactList(box);
   const canWrite=windowsOfTime[current()[0]]?.names.some(n=>!box.jobs.has(n));
-  const quick=canWrite?button('app:writeNow','Написать первым'+icon('right'),'writeNow'):'';
+  const free=spareSlot();
+  const quick=free?button('calendar',(free.early?'Завтра':'Свободно')+' · '+free.time+icon('right'),'writeNow'):
+    canWrite?button('app:writeNow','Написать первым'+icon('right'),'writeNow'):'';
   const widgets=box.count?'Непрочитанные':box.pending.length?'Ждут ответа':list?'Недавние чаты':'Сообщений пока нет';
   device('Телефон Амира',`<div class="face"><div class="clock"><strong>${time}</strong>${weekday}, ${date}<small>${icon('pin')} Уфа · Затон</small></div>
     <div class="souvenir"><img alt="" src="pocket/peel.webp">не забыть чай!</div></div>
@@ -131,8 +133,10 @@ function sendPost(kind,name){
   thread(name,true);
 }
 function calendar(){
-  device('Планы',`<ol class="agenda">${agenda(notebook())}</ol>`);
-  panel.querySelector('[aria-current]')?.scrollIntoView({block:'nearest'});
+  const book=notebook(),{summary,history}=weekPlans(book);
+  device('Планы',summary+`<ol class="agenda">${agenda(book,!!summary)}</ol>`+history);
+  if(summary)panel.querySelector('.device').scrollTop=0;
+  else panel.querySelector('[aria-current]')?.scrollIntoView({block:'nearest'});
 }
 function photographs(){
   const pics=new Map();
@@ -159,9 +163,12 @@ function friends(name){
   if(!person)return device('Друзья','<h3>Мой дневник</h3>'+[...people].sort(([a],[b])=>Number(!!letters[b])-Number(!!letters[a])).map(([n,p])=>button('app:friend:'+n,
     `${avatar(n)}<span>${n}<small>${p.where}</small></span>${icon('right')}`,'contact')).join(''));
   const {note,where,quote,words,echo}=person;
+  const book=notebook();
+  const memories=[...spending().booked.values()].filter(item=>item.name===name&&book.done(item.after));
   const line=conversations().get(name)?.at(-1);
   device(name,`<div class="journal"><div class="portrait">${avatar(name)}<p>${note}</p></div>
     <h3>Что запомнилось</h3><small>${where}</small>${quote?`<p>«${quote}»</p>`:''}
+    ${memories.map(item=>`<p>${item.memory}</p>`).join('')}
     ${echo?`<p>${echo}</p>`:''}<h3>Что я обещал</h3>${words.length?words.map(w=>`<p>${w}</p>`).join(''):'<p>Пока ни о чём не договаривались.</p>'}
     ${line?button('thread:'+name,icon('chats')+'Переписка') :''}</div>`,'app:friends','К друзьям');
 }
@@ -195,6 +202,7 @@ function player(id){
 function pocketAction(action){
   const [,app,arg]=action.split(':');
   switch(app){
+    case 'plan':case 'book':return planErrand(arg,app==='book');
     case 'chats':return chats();
     case 'writeNow':return chats(true);
     case 'photos':case 'photo':return photos(arg);

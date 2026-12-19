@@ -52,6 +52,7 @@ function readingMenu(){
     (canAdvance()?button('auto',icon('play')+'Авточтение','primary')+
       `<button class="ghost" data-action="skip" ${skip?'':'disabled'}>${icon('skip')}Пропуск прочитанного</button>`+
       `<span class="quiet">${skip?'До нового текста или выбора.':'Эту реплику ты ещё не проходил.'} Чтобы остановиться, коснись экрана или нажми пробел.</span>`:
+      spareSlot()?button('calendar',icon('calendar')+'Есть время · открыть планы','primary'):
       '<span class="quiet">На развилках и в финале авточтение и пропуск недоступны.</span>')+
     '<span class="quiet">История — H, иллюстрация — I. Касание или Esc вернёт текст.</span>');
 }
