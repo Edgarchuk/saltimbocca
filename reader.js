@@ -38,13 +38,18 @@ function historyPanel(){
 
 const speeds={instant:'Сразу',fast:'Быстро',normal:'Обычно',slow:'Медленно'};
 const interval={instant:0,fast:14,normal:28,slow:54};
+// Time per visible character. Printing and reading run concurrently.
+const tempos={brisk:35,regular:46,leisurely:58};
 const graphemes=typeof Intl.Segmenter==='function'?new Intl.Segmenter('ru',{granularity:'grapheme'}):null;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const canPrint=()=>data.motion&&!reduced.matches&&graphemes&&window.CSS?.highlights&&typeof Highlight==='function';
 function speedControl(){
   return `<fieldset><legend>Появление текста</legend><div class="speeds">${Object.entries(speeds).map(([v,title])=>
     `<label><input type="radio" name="speed" value="${v}" ${data.speed===v?'checked':''}>${title}</label>`).join('')}</div></fieldset>`+
-    (!canPrint()?'<span class="quiet">Сейчас текст появляется сразу: анимация отключена или недоступна.</span>':'');
+    (!canPrint()?'<span class="quiet">Сейчас текст появляется сразу: анимация отключена или недоступна.</span>':'')+
+    '<fieldset><legend>Темп авточтения</legend><div class="speeds tempo">'+
+    [['leisurely','Медленно'],['regular','Обычно'],['brisk','Быстро']].map(([value,label])=>
+      `<label><input type="radio" name="tempo" value="${value}" ${data.tempo===value?'checked':''}>${label}</label>`).join('')+'</div></fieldset>';
 }
 function readingMenu(){
   const skip=canAdvance()&&seen.has(reader.signature);
@@ -95,7 +100,7 @@ function finishPrint(){
 }
 // Reading starts with the first visible character, not the last one.
 // Keep a full beat after even the slowest reveal; never race to catch up.
-function autoHold(length,revealedMs=0){return 1050+Math.max(0,length*52-revealedMs)}
+function autoHold(length,revealedMs=0){return 1050+Math.max(0,length*tempos[data.tempo]-revealedMs)}
 function scheduleAdvance(){
   if(!reader.mode||reader.printing)return;
   const line=reader;

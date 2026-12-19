@@ -33,7 +33,7 @@ function importTrail(trail,version){
   return validTrail(migrated)?migrated:null;
 }
 // 0.6 keeps the 0.5.2 step indices. This is the trail format, not the app version.
-const data={script:52,trail:[],slots:[null,null,null],photos:[],ends:[],music:false,snow:true,motion:true,effects:false,speed:'normal',read:[]};
+const data={script:52,trail:[],slots:[null,null,null],photos:[],ends:[],music:false,snow:true,motion:true,effects:false,speed:'normal',tempo:'regular',read:[]};
 let playing=false,canSave=true;
 function validTrail(t){return Array.isArray(t)&&t.length>0&&t.every(entry=>{
   if(!Array.isArray(entry))return false;
@@ -43,6 +43,7 @@ function validTrail(t){return Array.isArray(t)&&t.length>0&&t.every(entry=>{
 try{
   const saved=JSON.parse(localStorage.getItem(key));
   if(saved)data.speed=Object.hasOwn(speeds,saved.speed)?saved.speed:'instant';
+  if(Object.hasOwn(tempos,saved?.tempo))data.tempo=saved.tempo;
   if(Array.isArray(saved?.read))data.read=saved.read.filter(s=>typeof s==='string');
   data.trail=importTrail(saved?.trail,saved?.script)||[];
   data.slots=data.slots.map((_,n)=>importTrail(saved?.slots?.[n],saved?.script));
@@ -128,9 +129,9 @@ function renderStory(readMode){
     main.classList.add('finale');
     $('#announcement').textContent='Финал. '+endings[id];
     page.innerHTML=`<div class="ending"><div class="kicker">${secretEnds.has(id)?'Секретный финал':'Финал · '+data.ends.length+' из '+visibleEnds().length}</div><h1>${endings[id]}</h1>${flourish}
-      ${s.episode===3?button('rewind',icon('repeat')+'К развилке','primary'):s.episode===2?button('holiday','На минуту раньше'+icon('arrow'),'primary'):button('nextWeek','Дальше · Пятая строчка'+icon('arrow'),'primary')}
+      ${s.episode===3?button('keepsake',icon('heart')+'Мой декабрь','primary'):s.episode===2?button('holiday','На минуту раньше'+icon('arrow'),'primary'):button('nextWeek','Дальше · Пятая строчка'+icon('arrow'),'primary')}
       <div class="row">${s.episode?button('reading',icon('book')+'Чтение'):button('extra',icon('book')+'История Амины')}${button('album',icon('album')+'Альбом')}</div>
-      <div class="row">${s.episode===3?'':button('rewind','К развилке','plain')}${s.episode?'':button('reading','Чтение','plain')}${button('home','На главную','plain')}</div></div>`;
+      <div class="row">${button('rewind','К развилке','plain')}${s.episode?'':button('reading','Чтение','plain')}${button('home','На главную','plain')}</div></div>`;
     return;
   }
   const [who,line,,mode]=s.lines[i];
@@ -173,7 +174,11 @@ function step(index,mode=''){
   }
   render(mode);
   if(index!=null)page.querySelector('.foot')?.classList.add('confirmed');
-  if(current()&&current()[0]!==id)effect(current()[0]);
+  if(current()&&mode!=='skip'){
+    const [next,line]=current();
+    if(next!==id)effect(next);
+    if(scenes[next].episode===3)ringBell(next,line);
+  }
 }
 // Navigation is synchronous. Only the newly inserted surface moves. Keep
 // return positions within one visit, not across slot changes or rewinds.
@@ -273,9 +278,30 @@ function revisit(action,index,offset){
   page.querySelector(reader.printing?'.reveal':'.choice button').focus();
 }
 function gallery(){
-  const pics=Object.entries(album).map(([id,title])=>data.photos.includes(id)?button('view:'+id,`<img src="art/${id}.webp" alt="${title}">`,'thumb'):`<button disabled class="thumb" aria-label="Снимок не открыт">${icon('lock')}</button>`).join('');
-  const ends=visibleEnds().map((id,i)=>data.ends.includes(id)?`<div class="unlocked">${icon('heart')}${endings[id]}</div>`:`<div class="unlocked locked">${icon('lock')}Финал ${i+1}</div>`).join('');
-  show(`Альбом · ${data.photos.length}/${photoCount}`,`<div class="grid">${pics}</div><h3>Финалы · ${data.ends.length}/${visibleEnds().length}</h3>${ends}`);
+  const pics=Object.entries(album).map(([id,title])=>data.photos.includes(id)?button('view:'+id,`<img loading="lazy" src="art/${id}.webp" alt="${title}">`,'thumb'):`<span class="thumb lockedPhoto" aria-hidden="true">${icon('lock')}</span>`).join('');
+  const visible=visibleEnds();
+  const chapters=['Три тысячи вопросов','Пятая строчка','На минуту раньше'];
+  const groups=chapters.map((name,n)=>{
+    const ids=visible.filter(id=>(scenes[id].episode||1)===n+1);
+    if(!ids.length)return '';
+    const rows=ids.map((id,i)=>({id,number:i+1,open:data.ends.includes(id)}))
+      .sort((a,b)=>Number(b.open)-Number(a.open))
+      .map(({id,number,open})=>open?`<div class="unlocked">${icon('heart')}${endings[id]}</div>`:`<div class="unlocked locked">${icon('lock')}Финал ${number}</div>`).join('');
+    return `<h3>${name}</h3>${rows}`;
+  });
+  show(`Альбом · ${data.photos.length}/${photoCount}`,`<div class="log collection" tabindex="0" role="region" aria-labelledby="title">
+    <details><summary>Финалы · ${data.ends.length}/${visible.length}</summary>${groups.join('')}</details>
+    <h3>Иллюстрации</h3><div class="grid">${pics}</div></div>`);
+}
+function albumPicture(id){
+  const ids=Object.keys(album).filter(key=>data.photos.includes(key));
+  const at=ids.indexOf(id);
+  if(at<0)return;
+  const arrows=ids.length>1;
+  const nav=(dir,caption)=>arrows?`<button class="round" aria-label="${caption}" data-action="view:${ids[(at+dir+ids.length)%ids.length]}">${icon(dir===1?'arrow':'back')}</button>`:'';
+  const focused=document.activeElement.closest('.albumNav')&&document.activeElement.getAttribute('aria-label');
+  show(album[id],`<img class="full" src="art/${id}.webp" alt="${album[id]}"><div class="albumNav">${nav(-1,'Предыдущий рисунок')}${button('album','В альбом · '+(at+1)+'/'+ids.length)}${nav(1,'Следующий рисунок')}</div>`);
+  if(focused)panel.querySelector(`.albumNav [aria-label="${focused}"]`)?.focus({preventScroll:true});
 }
 function act(a){
   if(a==='reading')return reader.mode?pauseReader():readingMenu();
@@ -304,8 +330,9 @@ function act(a){
     save();soundMenu();panel.querySelector('[data-action='+a+']').focus();return;
   }
   if(a==='album')return gallery();
-  if(a.startsWith('view:')){const id=a.slice(5);return show(album[id],`<img class="full" src="art/${id}.webp" alt="${album[id]}">`+button('album','Назад в альбом'))}
-  if(a==='info')return show('Сальтимбокка · 0.9','<p>Уфа, декабрь. Ты — Амир, студент третьего курса Башмеда. До олимпиады неделя. С кем её провести и что рассказать друзьям, решать тебе.</p><p>Чтобы послушать музыку на обложке, нажми «Включить музыку». Во время игры звук переключается кнопкой с нотой вверху.</p><p>Коснись иллюстрации, чтобы раскрыть реплику. Ещё раз — чтобы читать дальше. Внизу, в «Чтении», можно менять скорость, включать авточтение, перечитывать диалог и убирать интерфейс. В переписке листай сообщения пальцем и нажимай «Дальше». Курсивом выделены мысли Амира, они остаются при нём. В моменты выбора нажми на свой ответ. Кнопка «Назад» отменяет ход. Коснись даты, чтобы увидеть планы. Если под ней появилась надпись «Есть время», можно выбрать одно дело или просто читать дальше. У Амира 160 ₽ на мелочи. На учёбу и свидания их тратить не нужно. Нажми на телефон, чтобы открыть приложения, или на значок чата рядом с датой, чтобы прочитать новые сообщения. Во вторник и субботу загляни в «Чаты»: можно написать первым. Чтобы вернуться к ответу позже, нажми «Отложить». Время идёт только вместе с историей. В субботу вечером можно написать кому-нибудь или остаться дома. От предыдущих встреч и твоих поступков зависит, кто захочет увидеться снова. В меню есть три слота сохранения. Через «Мои решения» можно вернуться к любому сделанному выбору.</p><p>По первому тому ранобэ Амицу Кавусаро «Почему моя обычная студенческая жизнь превратилась в Сальтимбокку?». «Приоритеты» — финал по книге. Свидания и остальные финалы — альтернативные события. После любого финала первого эпизода можно прочитать короткую историю Амины «Когда ты в меня веришь» или перейти к «Пятой строчке». Второй эпизод и новогодняя глава «На минуту раньше» продолжают историю за пределами первого тома. После олимпиады нажми «На минуту раньше», чтобы встретить Новый год. Решения первой недели останутся с тобой.</p><p>Иллюстрации на основе обложки тома · Nano Banana 2. Оригинальная музыка: '+Object.values(tracks).map(name=>'«'+name+'»').join(', ')+'.</p>'+button('close','Понятно','primary'));
+  if(a.startsWith('view:'))return albumPicture(a.slice(5));
+  if(a==='keepsake')return keepsake();
+  if(a==='info')return show('Сальтимбокка · 1.0','<p>Уфа, декабрь. Ты — Амир, студент третьего курса Башмеда. До олимпиады неделя. С кем её провести и что рассказать друзьям, решать тебе.</p><p>Чтобы послушать музыку на обложке, нажми «Включить музыку». Во время игры звук переключается кнопкой с нотой вверху.</p><p>Коснись иллюстрации, чтобы раскрыть реплику. Ещё раз — чтобы читать дальше. Внизу, в «Чтении», можно менять скорость, включать авточтение, перечитывать диалог и убирать интерфейс. В переписке листай сообщения пальцем и нажимай «Дальше». Курсивом выделены мысли Амира, они остаются при нём. В моменты выбора нажми на свой ответ. Кнопка «Назад» отменяет ход. Коснись даты, чтобы увидеть планы. Если под ней появилась надпись «Есть время», можно выбрать одно дело или просто читать дальше. У Амира 160 ₽ на мелочи. На учёбу и свидания их тратить не нужно. Нажми на телефон, чтобы открыть приложения, или на значок чата рядом с датой, чтобы прочитать новые сообщения. Во вторник и субботу загляни в «Чаты»: можно написать первым. Чтобы вернуться к ответу позже, нажми «Отложить». Время идёт только вместе с историей. В субботу вечером можно написать кому-нибудь или остаться дома. От предыдущих встреч и твоих поступков зависит, кто захочет увидеться снова. В меню есть три слота сохранения. Через «Мои решения» можно вернуться к любому сделанному выбору.</p><p>По первому тому ранобэ Амицу Кавусаро «Почему моя обычная студенческая жизнь превратилась в Сальтимбокку?». «Приоритеты» — финал по книге. Свидания и остальные финалы — альтернативные события. После любого финала первого эпизода можно прочитать короткую историю Амины «Когда ты в меня веришь» или перейти к «Пятой строчке». Второй эпизод и новогодняя глава «На минуту раньше» продолжают историю за пределами первого тома. После олимпиады нажми «На минуту раньше», чтобы встретить Новый год. Решения первой недели останутся с тобой.</p><p>Иллюстрации на основе обложки тома · Nano Banana 2. Оригинальная музыка: '+Object.values(tracks).map(name=>'«'+name+'»').join(', ')+'.</p>'+button('close','Понятно','primary'));
   if(a==='restart')return show('Новая игра?',`<p>Новая история заменит автосохранение. Сохрани этот ход в слоте, если хочешь к нему вернуться. Слоты, иллюстрации и финалы останутся.</p>${button('slots','Сохранить в слоте','primary')}${button('close','Отмена')}${button('new','Начать заново','plain')}`);
   if(a==='close')return dismiss(true);
   dismiss();
@@ -332,7 +359,8 @@ function act(a){
 // A horizontal drag may still synthesize a click, even in a vertical scroller.
 let press,dragged=false,stopped=false,revealing,usingKeys=false;
 document.addEventListener('change',e=>{
-  if(e.target.name==='speed'){pauseReader();data.speed=e.target.value;save()}
+  const {name,value}=e.target;
+  if(name==='speed'||name==='tempo'){pauseReader();data[name]=value;save()}
 });
 document.addEventListener('pointerdown',e=>{
   usingKeys=false;press=e;dragged=false;stopped=!!reader.mode&&!e.target.closest('header,[data-action=back]');

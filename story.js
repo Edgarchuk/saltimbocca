@@ -18,7 +18,10 @@ const album = {
   teaRoom:'Чай с лимоном', backGate:'Длинной дорогой', wings:'Последний куплет',
   ninety:'Полторы минуты', ticket:'Билет № 5', littleTown:'Улица на двоих', brass:'Звонок с последней пары', salute:'За минуту до полуночи',
   recital:'Первый ряд', redSeats:'Седьмой дубль', vestibuleNY:'У Камилы в прихожей', homeLights:'Инструкция у домофона', shiftGate:'Семь вечера', aminaPage:'Чистая страница',
-  windowTable:'Семь стульев', adelinaChord:'Ещё раз с начала', nastyaTake:'Пока я поворачивался', kamilaHome:'До прихода родителей', bellaKeys:'Восемь ключей'
+  windowTable:'Семь стульев', adelinaChord:'Ещё раз с начала', nastyaTake:'Пока я поворачивался', kamilaHome:'До прихода родителей', bellaKeys:'Восемь ключей',
+  trainingRoom:'Два тренажёра', earlyAlarm:'За час до рассвета', sinkCall:'На громкой связи', highWindow:'Варежки на подоконнике',
+  glassStop:'Нам никуда не надо', studyPair:'Второй стул', pastryCase:'Ещё два кусочка',
+  cupTree:'Вместо звезды'
 };
 const endings = {
   draw:'Второй портрет', skate:'Ещё один круг', cat:'До конечной', tea:'Вместо библиотеки',

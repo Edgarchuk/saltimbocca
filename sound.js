@@ -171,6 +171,17 @@ function rustle(freq,delay,duration,level,attack=.012){
   noise.buffer=noiseBuffer;filter.type='bandpass';filter.frequency.value=freq;filter.Q.value=.75;
   noise.connect(filter);envelope(noise,filter,delay,duration,level,attack);
 }
+// One little brass bell, heard live or in the last voice message. Trigger
+// only on a forward step, never on a repaint, a restore or the final card.
+function ringBell(id,i){
+  if(!soundStarted||!effectsOn()||!fxContext||document.hidden)return;
+  if(i!==(scenes[id].chime??({longTable:2,radioRoom:2,afterCredits:0})[id]))return;
+  const volume=id==='afterCredits' ? .48 : 1;
+  for(const [hz,duration,level] of [[987,1.8,.038],[992,1.36,.017],[2345,.96,.012],[3720,.48,.006]]){
+    tone(hz,0,duration,level*volume);
+    tone(hz,.23,duration*.8,level*volume*.52);
+  }
+}
 function effect(id){
   if(!fxContext||!effectsOn()||document.hidden)return;
   if(scenes[id]?.place.startsWith('Сообщения')){
