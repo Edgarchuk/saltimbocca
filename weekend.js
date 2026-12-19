@@ -5,7 +5,7 @@ const outings=[
   {name:'Амина',invite:'pens',answer:'margin',close:'firstCopy',early:'scarf',prior:'ride',place:'Магазин для художников',reply:'edition',date:'studio',art:'press'},
   {name:'Аделина',invite:'records',answer:'listen',close:'turntable',early:'honest',prior:'meet',place:'Магазин пластинок',reply:'keynote',date:'piano',art:'duet'},
   {name:'Настя',invite:'photos',answer:'develop',close:'keepTwo',early:'notice',prior:'print',promise:'tree',place:'Фотобудка',reply:'tickets',date:'cinema',art:'reel'},
-  {name:'Камила',invite:'dough',answer:'apron',close:'batch',early:'more',prior:'cake',promise:'reserve',place:'Ужин у Камилы',reply:'recipe',date:'kitchen',art:'supper'},
+  {name:'Камила',invite:'dough',answer:'apron',close:'batch',early:'more',prior:'cake',promise:'reserve',place:'Лепим пельмени',reply:'recipe',date:'kitchen',art:'supper'},
   {name:'Белла',invite:'rails',answer:'rideAlong',close:'oneEar',early:'checkIn',prior:'call',place:'Вечерний трамвай',reply:'station',date:'loopLine',art:'platform'}
 ];
 const outing=s=>outings.find(r=>s[r.invite]);

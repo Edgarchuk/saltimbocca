@@ -1,0 +1,95 @@
+/* The shortcut and its notification occupy the same header cell. */
+#when {min-width:0}
+#inboxAlert,.appIcon span {position:relative}
+#inboxAlert .avatar {display:block;object-fit:cover;width:34px;height:34px;border-radius:50%}
+#inboxAlert .initial {font:700 26px Caveat,cursive;background:#674861}
+#inboxAlert.due {border:2px solid #ffcc99;color:#ffcc99}
+.unread {display:inline-grid;place-items:center;min-width:21px;height:21px;padding:0 5px;border-radius:14px;background:#ffbeb4;color:#311d38;font-size:12px;font-weight:800;line-height:1;flex:none;box-shadow:0 0 0 2px #222539}
+:is(#inboxAlert,.appIcon) .unread {position:absolute;top:-3px;right:-4px}
+@media(max-width:389px),(max-height:520px) and (orientation:landscape){
+ .reading header {gap:5px;padding-inline:9px}
+ .reading #when {gap:5px;flex:1}
+ .reading #when .date {flex:1;font-size:13px}
+ .reading #when .date strong {font-size:21px}
+ .reading.chapter header {padding-top:max(6px,env(safe-area-inset-top));padding-bottom:2px}
+ .reading #when .date small {font-size:11px;line-height:1.14}
+}
+/* Fixed top and thumb row; only the middle track scrolls. */
+dialog[open]:has(.device,.dm) {display:grid}
+dialog:has(.device,.dm) {grid-template-rows:minmax(0,1fr);height:min(94dvh,788px);max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 10px);width:min(96vw,438px);padding:0;border-radius:28px;overflow:hidden;background:linear-gradient(#242e51,#161d36 55%,#14172d);border:2px solid #a4a7c257;box-shadow:0 0 0 4px #10142a,0 16px 58px #040925b3}
+#panel:has(.device),#panel:has(>.dm.log) {display:grid;min-height:0;grid-template-rows:auto minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);padding:9px 13px 11px;gap:7px;isolation:isolate}
+#panel:has(.wall) {background:linear-gradient(#0b1133b8,#15183614 20%,#15183652 41%,#151832ed 63%,#13182e),url(pocket/ufa.webp) center top/100% auto no-repeat,#151832}
+#panel:has(.device,.dm) .paneltop {margin:0;padding-left:5px}
+#panel:has(.device,.dm) #title {margin:0;font-size:19px}
+#panel:has(.device,.dm) #title small {display:block;font:600 12px Manrope,sans-serif;color:#e0dff2}
+#panel:has(.wall) #title {font-size:15px}
+.device,.dm {min-height:0;overflow:auto;scrollbar-width:thin;overscroll-behavior:contain;padding:0 3px 7px;overflow-wrap:anywhere;scroll-padding-block:4px}
+#panel:has(.device,.dm) :focus-visible {outline:2px solid #ffdd9f;outline-offset:-2px}
+.device .contact {margin-top:7px;background:#222a47e8;border-color:#b5b9ed36}
+.device .contact>span:not(.avatar,.unread) {flex:1}
+.device .outgoing small {white-space:normal}
+.device .outgoing {background:#463452}
+.device .contact .dueText,.device h3 {color:#ffdad5}
+.device small {font-size:13px;color:#d4d7ed}
+#panel .dock {display:flex;margin:0;width:100%;min-height:46px;font-size:14px;border:1px solid #e4ddff35;border-radius:16px;background:#353754}
+.face {display:flex;align-items:center;justify-content:space-between;padding:12px 9px 28px;gap:2px;text-shadow:0 1px 6px #000,0 1px 13px #11142e;color:#fff}
+.clock {font-size:14px;line-height:1.4;font-weight:700}
+.clock strong {display:block;font-size:clamp(46px,8dvh,65px);line-height:1.1;font-weight:600;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+.clock small {display:flex;align-items:center;gap:4px;margin-top:6px;color:white}
+.clock svg {width:14px;height:14px}
+.souvenir {align-self:flex-start;position:relative;flex:none;width:30%;max-width:110px;background:#fff2da;padding:5px 5px 4px;transform:rotate(6deg);color:#4c3044;font:700 clamp(15px,4.5vw,19px)/1.1 Caveat,cursive;text-align:center;text-shadow:none;box-shadow:1px 5px 16px #0e19398a}
+.souvenir img {display:block;width:100%;aspect-ratio:1.45;object-fit:cover}
+.souvenir:before {content:'';position:absolute;top:-7px;left:25%;width:45%;height:15px;background:#ffac94d9;transform:rotate(-11deg)}
+.apps {display:grid;grid-template-columns:repeat(3,1fr);gap:14px 4px;border-radius:27px;background:#161932cf;backdrop-filter:blur(12px);border:1px solid #eee4ff42;padding:17px 4px 14px}
+.appIcon {display:flex;flex-direction:column;gap:4px;font-size:14px}
+.appIcon>span {display:grid;place-items:center;width:53px;height:53px;border-radius:18px;color:#222541;background:linear-gradient(145deg,#fff9,transparent 66%),var(--tile,#8ee0cf);box-shadow:inset 0 1px #fffb,0 4px 10px #080c285e}
+.appIcon svg {width:28px;height:28px}
+.appIcon:nth-child(2){--tile:#eba7bc}.appIcon:nth-child(3){--tile:#f5bd78}.appIcon:nth-child(4){--tile:#c3b1fa}.appIcon:nth-child(5){--tile:#8abcf5}.appIcon:nth-child(6){--tile:#f39680}
+.appIcon span.unread {position:absolute;display:grid;color:#311d38;width:auto;height:21px;background:#ffbeb4;box-shadow:0 0 0 2px #222539}
+#panel .widgets h3 {margin:12px 2px 4px}
+#panel .writeNow {display:flex;justify-content:space-between;background:#5d3a59;margin-top:9px;padding:9px 14px;width:100%;border-radius:14px;font-size:14px}
+#panel .device .outgoing small {line-height:1.45;margin-top:3px}
+#panel:has(>.dm.log) {grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto minmax(0,1fr) auto}
+#panel:has(>.dm.log):has(.reply) {grid-template-rows:auto minmax(0,1fr) auto auto}
+#panel:has(.dm) :is(.dm,.paneltop,.reply) {grid-column:1/-1}
+.dm {animation:none;scroll-padding:0;overflow-anchor:none}
+.dm .bubble {flex:none}
+.dm .me {align-self:end}
+.reply {display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.reply span {width:100%;text-align:center;color:#ffdaae;font-size:12px}
+.reply button {min-height:44px;flex:auto;border-radius:14px;font-size:14px}
+.sendPhoto {background:#ffd5c7;color:#221e36}.postpone {background:#593e5b}
+.typing {color:#ffd3bf;font-size:14px;padding:6px 12px}
+.snapshot,.sticker {display:block;max-width:100%;object-fit:contain;object-position:left center;margin-block:5px;border-radius:12px}
+.snapshot {width:200px;aspect-ratio:4/3}.sticker {width:116px;height:110px}
+.stream :is(.snapshot,.sticker) {max-height:105px;width:auto;aspect-ratio:4/3}
+.device .grid {margin-top:10px}
+.device .agenda li {min-height:56px}
+.device .journal {padding:10px 14px 15px;background:linear-gradient(150deg,#363557,#262e48);border:1px solid #ebdbe731;border-radius:18px}
+#panel .journal h3 {color:#ffcfaf;font-size:22px;font-family:Caveat,cursive;font-weight:700;line-height:1.15}
+#panel .journal p {color:#fff6ef;line-height:1.55;margin:9px 0}
+.journal .portrait {display:flex;align-items:center;gap:13px}
+.portrait .avatar {display:block;flex:none;width:28%;aspect-ratio:1;border-radius:50%;border:3px solid #ffeee3;object-fit:cover}
+.playlist .contact[aria-pressed=true] {border-color:var(--rose);background:#493349}
+.playlist .contact span {line-height:1.35}
+.playlist .contact svg {flex:none;margin:0 6px}
+.record {width:84px;aspect-ratio:1;margin:9px auto 16px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#ffdfb2 0 25%,transparent 26%),repeating-radial-gradient(#191932 0 2px,#38354b 3px 4px);color:#222441;box-shadow:0 6px 17px #10142a}
+.device.playlist button[aria-pressed=true] {border-color:#ffccaa;background:#4e3a53}
+@media(max-height:650px){
+ .face {padding:8px 7px 15px}.clock {font-size:13px}.apps {gap:9px;padding-block:11px}.appIcon>span {width:46px;height:46px;border-radius:15px}.appIcon {font-size:13px}
+ .souvenir {width:29%;font-size:14px}
+}
+@media(max-height:520px) and (orientation:landscape){
+ dialog:has(.device,.dm) {width:min(90vw,652px);height:96dvh;border-radius:20px}
+ #panel:has(.device),#panel:has(>.dm.log) {padding:5px 11px 7px;gap:5px}
+ #panel:has(.wall) {background-size:cover,cover;background-position:center,center 39%}
+ .wall {display:grid;grid-template-columns:43% 1fr;gap:10px;align-items:start}
+ .wall .face {flex-direction:column;align-items:start;padding-top:8px}
+ .wall .souvenir {align-self:center;width:90px;margin-top:11px}
+ .wall .widgets {grid-column:1/-1;background:#141936ee;border-radius:17px;padding:0 10px 10px}
+ .apps {gap:14px;padding-block:16px}
+ .device .grid {grid-template-columns:repeat(5,1fr)}
+ .portrait .avatar {max-width:108px}.dm .bubble {max-width:80%}
+ .reply {flex-wrap:nowrap}.reply span {flex:1;width:auto}.reply button {padding:0 12px;flex:none}
+ .device .full {max-height:48dvh}
+}

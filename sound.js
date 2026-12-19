@@ -1,30 +1,146 @@
 'use strict';
-// One streaming music element. Foley is synthesised locally, only after a gesture.
-const tracks={december:'Декабрь в Затоне',lunch:'Большая перемена',lights:'Под гирляндами',paper:'Сто вопросов'};
+const tracks={
+  december:'Декабрь в Затоне',lunch:'Большая перемена',lights:'Под гирляндами',paper:'Сто вопросов',
+  watercolour:'Акварельный декабрь',flip:'Сторона Б',detour:'Не по расписанию',forks:'Две вилки',
+  terminus:'Последний трамвай',exhibit:'Согласно предоставленным материалам'
+};
+// Events, not speakers: the sketchbook, record shop, photo strip, supper,
+// tram ride and Edgar's increasingly dubious supporting evidence.
 const cues={
-  lunch:'twoMinutes token lastDesk tin confidence assistant goodLuck unwrap bench rollCall mission wakeCall soloAlarm spin storage sundayChat workshop cheatSheet breakTime attendance neighbor arrivals buffet seven congratulate corridor mandarin lunch print copies notice cards duo walkHome brothers cashier club gameNight doubles together stayIn openHouse apron onion develop noticeboard',
-  lights:'drawing aigul cafe more crumbs ride scarf meet honest aWalk dWalk draw skate cat tea trees star table forks vestibule pickup shift margin firstCopy circulation listen turntable encore keepTwo batch rideAlong oneEar transfer studio firstPrint piano sideB cinema credits kitchen doorbell loopLine recording',
+  watercolour:'draw margin firstCopy circulation studio firstPrint',
+  flip:'listen turntable encore piano sideB',
+  detour:'develop keepTwo noticeboard trees star cinema credits',
+  forks:'cafe more crumbs table forks apron onion batch kitchen doorbell',
+  terminus:'rideAlong oneEar transfer loopLine recording',
+  exhibit:'assistant walkHome brothers cashier gameNight doubles',
+  lunch:'twoMinutes token lastDesk tin confidence goodLuck unwrap bench rollCall mission wakeCall soloAlarm spin storage sundayChat workshop cheatSheet breakTime attendance neighbor arrivals buffet seven congratulate corridor mandarin lunch print copies notice cards duo club together stayIn openHouse',
+  lights:'drawing aigul ride scarf meet honest aWalk dWalk skate cat tea vestibule pickup shift',
   paper:'variant split noDeal four writeSolo results halfTruth trust forwarded comeClean night call saved exam key admit lie alone'
 };
 function theme(id){return Object.keys(cues).find(k=>cues[k].split(' ').includes(id))||'december'}
-let fxContext,noiseBuffer,fxBus,fadeTimer,activeTrack='december',requestedTrack='december';
-let soundStarted=false;
-const effectsOn=()=>data.effects??data.music;
-function startEffects(){
-  if(!effectsOn()||!window.AudioContext)return;
+function ambience(id,i){
+  if(['corridor','token','bench','congratulate','landing','key','halfTruth','admit'].includes(id))return 'hallway';
+  if(['toStop','stop','free','aWalk','dWalk'].includes(id))return 'flurry';
+  if(['ride','scarf','quiz','cat','rideAlong','transfer','oneEar'].includes(id))return 'wheels';
+  if(['cafe','more','crumbs','table','forks'].includes(id))return 'cups';
+  // September, heard only while Kamila remembers getting caught in the rain.
+  if(id==='kitchen'&&i===2)return 'glass';
+  return '';
+}
+const periods={watercolour:45,flip:48,detour:48,forks:48,terminus:60,exhibit:45,
+  hallway:16,flurry:16,wheels:16,cups:16,glass:16};
+let fxContext,fxBus,musicBus,master,noiseBuffer,soundStarted=false;
+let activeTrack='',requestedTrack='december',room='',sceneId='';
+const effectsOn=()=>data.effects;
+const accents=new Set();
+function hush(){
+  for(const node of accents)node.stop();
+  accents.clear();
+}
+function unlock(){
+  if(!window.AudioContext)return;
   if(!fxContext){
-    fxContext=new AudioContext();fxBus=fxContext.createGain();fxBus.connect(fxContext.destination);
+    try{fxContext=new AudioContext({sampleRate:32000})}catch{fxContext=new AudioContext()}
+    master=fxContext.createGain();master.connect(fxContext.destination);
+    musicBus=fxContext.createGain();musicBus.connect(master);
+    fxBus=fxContext.createGain();fxBus.connect(master);
     noiseBuffer=fxContext.createBuffer(1,fxContext.sampleRate*4,fxContext.sampleRate);
     const samples=noiseBuffer.getChannelData(0);
     for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1;
   }
   if(fxContext.state!=='running')fxContext.resume().catch(()=>{});
 }
+// One in-flight request and one decoded cycle per lane. Fade to silence before
+// starting the next source, even if an earlier fetch finishes out of order.
+class Loop {
+  constructor(level){this.level=level;this.name='';this.until=0}
+  get paused(){return !this.node}
+  stop(immediate){
+    this.request?.abort();clearTimeout(this.timeout);
+    if(this.node){
+      const now=fxContext.currentTime,end=now+(immediate?0:.14);
+      const gain=this.gain.gain;
+      const level=this.level*Math.max(0,Math.min(1,(now-this.start)/.32));
+      gain.cancelScheduledValues(now);gain.setValueAtTime(level,now);
+      gain.linearRampToValueAtTime(0,end);this.node.stop(end);
+      this.until=Math.max(end,this.until);this.node=null;
+    }
+  }
+  async select(name){
+    if(name===this.name)return;
+    this.stop(!name);this.name=name;this.failed=false;
+    if(this===music)activeTrack='';
+    if(!name)return;
+    const request=this.request=new AbortController();
+    const fail=()=>{
+      if(this.request!==request||!this.name)return;
+      request.abort();this.failed=true;
+      if(this===music)updatePlayer();
+    };
+    this.timeout=setTimeout(fail,9000);
+    try{
+      const url=name==='december'?'december.mp3':`sound/${name}.mp3`;
+      const response=await fetch(url,{signal:request.signal});
+      if(!response.ok)throw Error('audio');
+      const buffer=await fxContext.decodeAudioData(await response.arrayBuffer());
+      if(request.signal.aborted)return;
+      const period=periods[name];
+      if(period&&buffer.duration<period+.3)throw Error('short audio');
+      const node=fxContext.createBufferSource(),gain=fxContext.createGain();
+      node.buffer=buffer;node.loop=true;
+      if(period){
+        // Both margins are copies of the cycle. Blend the last 25 ms into
+        // the matching preroll to remove even small lossy codec differences.
+        const n=Math.round(buffer.sampleRate*period),a=Math.round((buffer.length-n)/2);
+        const tail=Math.round(buffer.sampleRate*.025);
+        for(let c=0;c<buffer.numberOfChannels;c++){
+          const pcm=buffer.getChannelData(c);
+          for(let k=1;k<=tail;k++)pcm[a+n-k]=pcm[a-k]+(pcm[a+n-k]-pcm[a-k])*(k-1)/tail;
+        }
+        node.loopStart=a/buffer.sampleRate;node.loopEnd=(a+n)/buffer.sampleRate;
+      }
+      node.connect(gain);gain.connect(this===music?musicBus:fxBus);
+      this.start=Math.max(this.until,fxContext.currentTime);
+      gain.gain.setValueAtTime(0,this.start);gain.gain.linearRampToValueAtTime(this.level,this.start+.32);
+      node.start(this.start,node.loopStart);this.node=node;this.gain=gain;
+      if(this===music){activeTrack=name;updatePlayer()}
+    }catch{if(!request.signal.aborted)fail()}
+    finally{if(request===this.request)clearTimeout(this.timeout)}
+  }
+}
+const music=new Loop(.42),environment=new Loop(.23);
+function score(id,next=theme(id)){
+  if(sceneId!==id){hush();sceneId=id}
+  requestedTrack=next;
+  room=ambience(id,current()?.[1]);
+  syncAudio();
+}
+function syncAudio(){
+  if(!fxContext)return;
+  const audible=!document.hidden&&soundStarted;
+  musicBus.gain.value=audible&&data.music?1:0;
+  fxBus.gain.value=audible&&effectsOn()?1:0;
+  if(!audible||!effectsOn())hush();
+  music.select(audible&&data.music?requestedTrack:'');
+  environment.select(audible&&effectsOn()?room:'');
+}
+function setSound(gesture=false){
+  if(gesture)soundStarted=true;
+  $('#music').innerHTML=icon(data.music?'music':'mute');
+  $('#music').setAttribute('aria-pressed',String(data.music));
+  const audible=soundStarted&&!document.hidden&&(data.music||effectsOn());
+  if(audible){try{unlock()}catch{return}}
+  if(!fxContext)return;
+  master.gain.value=audible?1:0;
+  syncAudio();
+  if(!audible)fxContext.suspend().catch(()=>{});
+}
 function envelope(source,input,delay,duration,level,attack){
   const t=fxContext.currentTime+delay, gain=fxContext.createGain();
   gain.gain.setValueAtTime(0,t);
   gain.gain.linearRampToValueAtTime(level,t+attack);
   gain.gain.exponentialRampToValueAtTime(.00001,t+duration);
+  accents.add(source);source.onended=()=>accents.delete(source);
   input.connect(gain);gain.connect(fxBus);source.start(t);source.stop(t+duration+.01);
 }
 function tone(freq,delay,duration,level,end=freq){
@@ -55,47 +171,8 @@ function effect(id){
     rustle(330,0,2.1,.07,.2);
   }
 }
-function playTrack(){
-  if(!data.music||document.hidden||!soundStarted)return;
-  music.play().catch(e=>{
-    if(e.name!=='AbortError'&&data.music&&!document.hidden&&music.paused){
-      data.music=false;setSound();save();
-    }
-  });
-}
-function score(id){
-  const next=theme(id);
-  if(next===requestedTrack)return;
-  requestedTrack=next;
-  clearInterval(fadeTimer);
-  function switchTrack(){
-    if(activeTrack!==next){
-      activeTrack=next;music.src=next==='december'?'december.mp3':`sound/${next}.mp3`;
-    }
-    music.volume=.42;playTrack();
-  }
-  if(!data.music||music.paused||activeTrack===next)return switchTrack();
-  // Don't rely on writable volume on iOS. The swap always happens after eight ticks.
-  let tick=0;
-  fadeTimer=setInterval(()=>{
-    tick++;music.volume=.42*(1-tick/8);
-    if(tick===8){clearInterval(fadeTimer);switchTrack()}
-  },35);
-}
-function setSound(gesture=false){
-  if(gesture){soundStarted=true;startEffects()}
-  $('#music').innerHTML=icon(data.music?'music':'mute');
-  $('#music').setAttribute('aria-pressed',String(data.music));
-  if(fxContext){
-    fxBus.gain.value=effectsOn()&&!document.hidden?1:0;
-    if(!effectsOn()||document.hidden)fxContext.suspend().catch(()=>{});
-    else if(soundStarted)fxContext.resume().catch(()=>{});
-  }
-  if(!data.music||document.hidden){music.pause();return}
-  music.volume=.42;playTrack();
-}
 function soundMenu(){
-  show('Звук и движение',`<span class="quiet">Сейчас: «${tracks[requestedTrack]}»</span>`+
+  show('Настройки',speedControl()+`<span class="quiet">Сейчас: «${tracks[requestedTrack]}»</span>`+
     [['track','Музыка',data.music],['effects','Звуки окружения',effectsOn()],['motion','Анимация',data.motion],['snow','Снег',data.snow]].map(([key,title,on])=>
       `<button class="ghost setting" data-action="${key}" aria-pressed="${on}">${title}<span>${on?'Вкл':'Выкл'}</span></button>`).join('')+
     (matchMedia('(prefers-reduced-motion: reduce)').matches?'<p>Системная настройка уменьшения движения отключает анимацию и снег.</p>':'')+

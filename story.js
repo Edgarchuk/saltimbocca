@@ -13,7 +13,9 @@ const album = {
   booth:'Четвёртый кадр', reel:'После сеанса', flour:'Лук и слёзы', supper:'Один на двоих',
   tram:'В обратную сторону', platform:'На кольце',
   campus:'Перед собранием', quay:'Огни набережной', rink:'У проката', common:'В гостях у Амира',
-  shop:'Канцтовары', cinemaHall:'Кинобудка'
+  shop:'Канцтовары', cinemaHall:'Кинобудка',
+  noon:'До обеда', lastRow:'Пустая аудитория', landingArch:'За дверью включают микрофон',
+  teaRoom:'Чай с лимоном', backGate:'Длинной дорогой', wings:'Последний куплет'
 };
 const endings = {
   draw:'Второй портрет', skate:'Ещё один круг', cat:'До конечной', tea:'Вместо библиотеки',
@@ -23,7 +25,7 @@ const endings = {
 };
 const scenes = {};
 const squad='Сальтимбокка';
-// Третье поле оставляем мимике. Четвёртое — как звучит реплика Амира.
+// Канал реплики Амира остаётся в четвёртом поле.
 const amir=(text,mode)=>['Амир',text,'',mode];
 const think=text=>amir(text,'thought');
 const say=text=>amir(text,'speech');
