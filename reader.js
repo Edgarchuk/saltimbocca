@@ -5,7 +5,7 @@ function passage([id,i],state){
   const s=scenes[id],line=s.lines[i];
   if(!line)return null;
   const chat=threadName(s,state,i);
-  const call=id==='workshop'||(id==='dawn'&&state.wakeCall&&i>0)||(id==='call'&&i===1);
+  const call=(s.call&&line[3]!=='thought')||id==='workshop'||(id==='dawn'&&state.wakeCall&&i>0)||(id==='call'&&i===1);
   const channel=call?'Звонок':chat?'Чат · '+chat:'';
   const mail=chat&&resolve(line.mail,state);
   const rows=(mail?[...mail.slice(1),line]:linesAtStep(line)).map(([who,text,,mode])=>({
@@ -19,7 +19,7 @@ function historyPanel(){
   data.trail.forEach((entry,index)=>{
     const s=scenes[entry[0]],part=passage(entry,visit(state,entry));
     if(!part)return;
-    const heading=[s.date,s.place,part.channel].filter(Boolean).join(' · ');
+    const heading=[s.date,placeAt(entry),part.channel].filter(Boolean).join(' · ');
     if(heading!==previous)rows.push(`<h3>${heading}</h3>`);
     previous=heading;
     for(const {who,text,thought} of part.rows){
@@ -93,10 +93,13 @@ function finishPrint(){
   }
   scheduleAdvance();
 }
+// Reading starts with the first visible character, not the last one.
+// Keep a full beat after even the slowest reveal; never race to catch up.
+function autoHold(length,revealedMs=0){return 1050+Math.max(0,length*52-revealedMs)}
 function scheduleAdvance(){
   if(!reader.mode||reader.printing)return;
   const line=reader;
-  const delay=line.mode==='skip'?210:1050+line.length*52;
+  const delay=line.mode==='skip'?210:autoHold(line.length,line.revealedMs);
   line.timer=setTimeout(()=>{
     if(line!==reader||!line.mode)return;
     if(document.hidden||modal.open||press||!canAdvance()||($('.feed')&&reviewing($('.feed'))))return pauseReader();
@@ -146,7 +149,10 @@ function beginLine(part,boundary,mode){
       if(!range.startOffset&&nodes.length>1)node.parentElement.closest('.thought,.bubble').classList.remove('waiting');
       range.setStart(node,offset);
     }
-    if(count===offsets.length)finishPrint();
+    if(count===offsets.length){
+      if(line.mode==='auto')line.revealedMs=Math.min(now-start,offsets.length*interval[data.speed]);
+      finishPrint();
+    }
     else line.frame=requestAnimationFrame(tick);
   }
   tick(start);

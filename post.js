@@ -83,11 +83,18 @@ const windowsOfTime={
 };
 function stamp([id,i]){
   const s=scenes[id];
+  if(id==='inside'&&i>=3)return '09:03';
+  if(id==='atTheDoor'&&i>=4)return '08:45';
+  if(id==='secondPaper'&&i>=3)return '09:46';
+  if(id==='callLater'&&i>=2)return '20:46';
   if(id==='emptyHall'&&i>=4)return '07:20';
   if(id==='stayIn'&&i>=1)return '20:00';
   if(id==='call'&&i>=2)return '23:04';
   if(id==='workshop'&&i>=9)return '15:40';
   return s.place.match(/\d\d:\d\d/)?.[0]||'';
+}
+function placeAt(entry){
+  return scenes[entry[0]].place.replace(/\d\d:\d\d/,stamp(entry));
 }
 // Replay at each event's own prefix, including optional actions on that same
 // line. Never derive an earlier message from current flags or the global album.

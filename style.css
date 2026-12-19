@@ -223,6 +223,11 @@ legend{font-size:14px;font-weight:700;color:#ffdedc;margin:0 0 9px}
 #panel .history .answer{border-left:2px solid var(--rose);padding-left:10px;color:#ffdcad}
 #panel>button.plain{width:100%;color:#ffc7d4}
 .clean :is(header,#page,.shade,#flakes){visibility:hidden}
+/* Keep both photos of the ticket above the choices and below the date. */
+.reading #picture[data-art=ticket]{transform:none}
+@media (orientation:landscape) and (max-height:520px){
+ #picture[data-art=ticket] img{object-position:center 7%}
+}
 main.clean #picture{transform:none}
 #returnArt{position:absolute;inset:0;width:100%;height:100%;cursor:zoom-out;outline-offset:-4px}
 @media(max-height:520px) and (orientation:landscape){main.clean #picture{width:min(100%,65dvh);margin:auto}}

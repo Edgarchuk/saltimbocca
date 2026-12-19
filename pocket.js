@@ -17,7 +17,7 @@ function alerts(){
 }
 function phoneDate(){
   const entry=data.trail.findLast(([id])=>!scenes[id].extra)||current(),s=scenes[entry[0]];
-  return {time:stamp(entry),date:s.date,weekday:weekdays[parseInt(s.date,10)-7]};
+  return {time:stamp(entry),date:s.date,weekday:weekdays[parseInt(s.date,10)%7]};
 }
 function device(title,html,back='phone',label='На экран телефона',kind=''){
   const {time,date}=phoneDate();

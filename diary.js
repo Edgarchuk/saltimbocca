@@ -25,6 +25,13 @@ function lessons({at,done,f}){
   if(at('results',3)&&f.four)items.push(['Оглашение результатов','У меня 96 из 100. Писал с ответами Беллы.']);
   if(done('admit'))items.push(['Пересдача · 16 декабря','Вернулся из деканата с направлением.']);
   else if(at('admit'))items.push(['У выхода','Иду на кафедру, просить вычеркнуть меня из списка.']);
+  if(at('keepSeat',1))items.push(['Практикум','Подтвердил участие. В четверг дают час на знакомство с оборудованием.']);
+  if(at('giveSeat',4))items.push(['16 декабря · 09:00','Освободил место и записался на пересдачу.']);
+  if(at('secondPaper',5))items.push(['Пересдача',`${f.myChair?82:76} из ста. Теперь допуск мой.`]);
+  if(done('oneWatch')||done('swapStool'))items.push(['Тренажёр','На чтение дают полминуты из общих девяноста секунд.']);
+  if(at('lateNote'))items.push(['Кафедра','Снялся перед началом практики. Жду звонка насчёт пересдачи.']);
+  if(at('fifthLine'))items.push(['Пятое место','Увидел своё имя под четвёртой строчкой.']);
+  if(at('sixthPlace'))items.push(['Шестое место','Экзамен будем сдавать вместе с Эдгаром.']);
   return items.reverse();
 }
 const appointments=[
@@ -41,7 +48,8 @@ function meetings({at,done,f,today}){
   for(const [flag,name,label,visit,day] of appointments){
     if(!done(flag)||(flag==='honest'&&rinkMoved))continue;
     let status='Договорились';
-    if(f[visit])status='Встретились';
+    const movedVisit={tree:'treeTomorrow',reserve:'cakeTomorrow',club:'clubTomorrow'}[flag];
+    if(f[visit]||day===14&&(f.mondayAfter||f.shift&&f[movedVisit]))status='Встретились';
     else if(f['cancel_'+flag])status='Я отменил встречу';
     else if(day===14&&f.shift)status='Перенесли на 15 декабря';
     else if(day===14&&r?.name===name&&accepted)status='Изменили планы вдвоём';
@@ -57,12 +65,17 @@ function meetings({at,done,f,today}){
   }
   if(r&&(f['pass_'+r.invite]||at('rainCheck',1)||at('quietCar',1)))rows.push({day:14,name:r.name,label:'Свидание',status:f['pass_'+r.invite]?'Я отказался':'Не сегодня'});
   if(f.vestibule)rows.push({day:14,name:'Белла',label:'После смены',status:'Встретились'});
-  if(done('shift'))rows.push({day:18,name:'Белла',label:'Свидание в шесть',status:'Я напишу первым'});
+  if(done('shift'))rows.push({day:18,name:'Белла',label:'Свидание в шесть',status:f.twoStops?'Встретились':at('writeAsPromised')?'Я написал первым':'Я напишу первым'});
   if(f.aWalk)rows.push({day:14,name:'Амина',label:'Набережная',status:'Встретились'});
   const rinkConfirmed=at('sideB',8);
   if(rinkMoved||rinkConfirmed||done('tea'))rows.push({day:19,name:'Аделина',label:'Каток',
-    status:f.tea?'Оставили билеты':rinkConfirmed?'Договорились':'Перенесли с 14 декабря'});
-  if(at('star',1))rows.push({day:15,name:'Настя',label:'Кино вдвоём',status:'Договорились'});
+    status:f.leftSkate?'Встретились':f.tea?'Оставили билеты':rinkConfirmed?'Договорились':'Перенесли с 14 декабря'});
+  if(at('star',1))rows.push({day:15,name:'Настя',label:'Кино вдвоём',status:f.fifthTicket?'Встретились':'Договорились'});
+  if(f.trackTwo)rows.push({day:18,name:'Белла',label:'Кино вдвоём',status:'Встретились'});
+  if(f.twoCrumbs)rows.push({day:19,name:'Камила',label:'Кофейня',status:'Встретились'});
+  if(f.noFlash)rows.push({day:19,name:'Настя',label:'У фотобудки',status:'Встретились'});
+  if(f.firstPrint&&f.returnBook)rows.push({day:19,name:'Амина',label:'Передать книжку',status:'Встретились'});
+  if(done('saturdayFive'))rows.push({day:19,name:'Амина',label:'Набережная · 17:00',status:f.returnBook?'Встретились':'Договорились'});
   return rows;
 }
 function agenda(book,focusToday=false){
@@ -78,7 +91,9 @@ function agenda(book,focusToday=false){
   if(at('mission',8))add(14,`${f.wakeCall?'Подъём · 06:47. ':''}${at('emptyHall',1)?'Занял места':'Занять места'}`);
   if(f.stayIn)add(12,'Вечер дома');
   if(f.workshop||f.cheatSheet||f.breakTime)add(13,f.workshop?'Общий разбор':f.cheatSheet?'Шпаргалка для своих':'Перерыв с друзьями');
-  if(done('admit'))add(16,'Пересдача');
+  if(done('admit')||at('giveSeat',4))add(16,at('secondPaper',5)?'Пересдача · допуск получен':at('tuesdayPlans',1)||at('giveSeat',4)?'Пересдача · 09:00':'Пересдача');
+  if(at('keepSeat',1)||done('joinedAgain'))add(17,'Практикум · после 16:00');
+  if(f.lateNote)add(21,'Жду звонка с кафедры');
   for(const {day,label,name,status} of meetings(book))add(day,`${label} · ${name}<small>${status}</small>`);
   const sorted=[...days].sort(([a],[b])=>a-b);
   const list=entries=>entries.map(([day,rows])=>`<li ${day===today?'aria-current="date"':''}><b>${['Пн','Вт','Ср','Чт','Пт','Сб','Вс'][day%7]} ${day}</b><span>${rows.join('<br>')}</span></li>`).join('');
@@ -170,10 +185,11 @@ function diary(){
   for(const entry of data.trail){
     const [id,i]=entry,s=scenes[id];visit(state,entry);
     if(elsewhere.has(id)||!s.lines[i])continue;
-    const where=s.date+' · '+s.place;
+    const where=s.date+' · '+placeAt(entry);
     for(const person of present[id]?.[i]||[])meet(person,where);
     if(threadName(s,state,i))continue;
-    for(const [name,text] of linesAtStep(s.lines[i]))meet(name,where,resolve(text,state));
+    const channel=s.call?s.date+' · Звонок':where;
+    for(const [name,text] of linesAtStep(s.lines[i]))meet(name,channel,resolve(text,state));
     if(id==='dawn'&&i===1&&f.wakeCall)meet('Настя',s.date+' · Контрольный звонок');
     const r=outing(state);
     if(r&&[r.answer,r.date,'slowDown'].includes(id)&&i===0&&!people.get(r.name)?.where.endsWith(s.place))meet(r.name,where);
@@ -189,7 +205,11 @@ function diary(){
   if(at('mission',2))word('Гузель',at('missing',1)?'Место показал.':at('emptyHall',1)?'Занял парту.':'Просила оставить место.');
   if(at('mission',8))for(const name of ['Лиза','Амина','Камила','Эдгар','Настя','Аделина'])word(name,at('emptyHall',1)?'Занял места для наших.':'Встать пораньше и занять нам места.');
   if(f.wakeCall)word('Настя',at('dawn',1)?'Позвонила ровно в 06:47.':'Договорились о контрольном звонке.');
-  if(f.recording)word('Белла','Позвал её в кино. Она согласилась.');
+  if(at('recording',4))word('Белла',f.trackTwo?'Даже на обратной дороге из кино спорили про эти ключи.':'Позвал её в кино. Она согласилась.');
+  if(at('mondayAfter',1))word('Белла',f.tellNow?'В этот раз я ответил прямо. Милана удалила снимок.':'Опять узнала всё от Миланы раньше, чем от меня.');
+  if(at('herName',4))word('Милана','Извинился и написал в 2А, что всё выдумал.');
+  if(at('twoCrumbs',5))word('Камила','Теперь можно говорить, что мы встречаемся. Девочки, оказывается, уже знают.');
+  if(at('listenThrough',6))word('Амина','Вчера бы подсказал. А сегодня дождался, пока она сама вспомнит.');
   if(at('assembly',4))word('Милана','Обещал как-нибудь сесть с ними. Пока не сел.');
   if(at('split',1))word('Милана',at('four',1)?'Обменялись бланками.':'Договорились поделить тест пополам.');
   if(at('night',2))word('Белла',at('four',1)&&f.split?'Подвёл её. Файл не пересылал, но Милане отправил свой бланк.':f.writeSolo||at('four',5)?'Сдержал слово. Ответов никому не дал.':'Никому не пересылать варианты.');

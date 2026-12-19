@@ -7,15 +7,15 @@ const tracks={
 // Events, not speakers: the sketchbook, record shop, photo strip, supper,
 // tram ride and Edgar's increasingly dubious supporting evidence.
 const cues={
-  watercolour:'draw margin firstCopy circulation studio firstPrint',
-  flip:'listen turntable encore piano sideB',
-  detour:'develop keepTwo noticeboard trees star cinema credits',
-  forks:'cafe more crumbs table forks apron onion batch kitchen doorbell',
-  terminus:'rideAlong oneEar transfer loopLine recording',
-  exhibit:'assistant walkHome brothers cashier gameNight doubles',
+  watercolour:'returnBook saturdayFive lastMinute listenThrough callLater heldDoor firstListener draw margin firstCopy circulation studio firstPrint',
+  flip:'leftSkate simulator oneWatch swapStool listen turntable encore piano sideB',
+  detour:'fifthTicket noFlash windowSeat teaAgain develop keepTwo noticeboard trees star cinema credits',
+  forks:'cakeTomorrow twoCrumbs keptWord unsteadyChair cafe more crumbs table forks apron onion batch kitchen doorbell',
+  terminus:'runningWater askMilana tellNow stillHere trackTwo twoStops writeAsPromised rideAlong oneEar transfer loopLine recording',
+  exhibit:'twoChairs otherChair clubTomorrow loan practiceDoor eleventh sixthPlace assistant walkHome brothers cashier gameNight doubles',
   lunch:'twoMinutes token lastDesk tin confidence goodLuck unwrap bench rollCall mission wakeCall soloAlarm spin storage sundayChat workshop cheatSheet breakTime attendance neighbor arrivals buffet seven congratulate corridor mandarin lunch print copies notice cards duo club together stayIn openHouse',
   lights:'drawing aigul ride scarf meet honest aWalk dWalk skate cat tea vestibule pickup shift',
-  paper:'variant split noDeal four writeSolo results halfTruth trust forwarded comeClean night call saved exam key admit lie alone'
+  paper:'thirdLine keepSeat giveSeat paperAgain secondPaper candidate ownUp lateNote inside readBoth byHeart fiveNames variant split noDeal four writeSolo results halfTruth trust forwarded comeClean night call saved exam key admit lie alone'
 };
 function theme(id){return Object.keys(cues).find(k=>cues[k].split(' ').includes(id))||'december'}
 function ambience(id,i){
