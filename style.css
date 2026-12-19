@@ -22,6 +22,13 @@ main:has(dialog[open]) #flakes i{animation-play-state:paused!important}
 .shade{background:linear-gradient(#080e2394,transparent 19%,transparent 42%,#0d112767 54%,#10152de8 75%,#10142d 99%)}
 .reading .shade{background:linear-gradient(#0b102aae,transparent 20%,transparent 37%,#10152d2b 49%,#10152df5 82%,#10152d)}
 button{border:none;font:inherit;color:inherit;cursor:pointer;background:none;padding:0;min-height:45px;display:inline-flex;align-items:center;justify-content:center;gap:10px;font-weight:700;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#music span{display:none}
+main:not(.reading) #music{width:auto;border-radius:24px;padding:0 12px;gap:6px;background:#111932c9;font-size:13px;line-height:1.2}
+main:not(.reading) #music span{display:inline}
+@media(max-width:365px),(orientation:landscape) and (max-height:520px){
+ main:not(.reading) #music{padding:0 9px;font-size:12px;max-width:145px}
+ main:not(.reading) #when{font-size:12px;gap:4px}
+}
 button:focus-visible{outline:3px solid #ffd69e;outline-offset:3px}button:active{filter:brightness(1.23)}button:disabled{opacity:.52;cursor:default}
 @media(hover:hover){button:hover{filter:brightness(1.12)}.round:hover,.ghost:hover,.opt:hover{background:#414863}}
 svg{flex:none;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}

@@ -41,6 +41,7 @@ function unlock(){
   if(!window.AudioContext)return;
   if(!fxContext){
     try{fxContext=new AudioContext({sampleRate:32000})}catch{fxContext=new AudioContext()}
+    fxContext.addEventListener('statechange',updateMusicButton);
     master=fxContext.createGain();master.connect(fxContext.destination);
     musicBus=fxContext.createGain();musicBus.connect(master);
     fxBus=fxContext.createGain();fxBus.connect(master);
@@ -75,7 +76,7 @@ class Loop {
     const fail=()=>{
       if(this.request!==request||!this.name)return;
       request.abort();this.failed=true;
-      if(this===music)updatePlayer();
+      if(this===music){updateMusicButton();updatePlayer()}
     };
     this.timeout=setTimeout(fail,9000);
     try{
@@ -103,7 +104,7 @@ class Loop {
       this.start=Math.max(this.until,fxContext.currentTime);
       gain.gain.setValueAtTime(0,this.start);gain.gain.linearRampToValueAtTime(this.level,this.start+.32);
       node.start(this.start,node.loopStart);this.node=node;this.gain=gain;
-      if(this===music){activeTrack=name;updatePlayer()}
+      if(this===music){activeTrack=name;updateMusicButton();updatePlayer()}
     }catch{if(!request.signal.aborted)fail()}
     finally{if(request===this.request)clearTimeout(this.timeout)}
   }
@@ -124,16 +125,33 @@ function syncAudio(){
   music.select(audible&&data.music?requestedTrack:'');
   environment.select(audible&&effectsOn()?room:'');
 }
+function musicEngaged(){
+  return data.music&&soundStarted&&!music.failed&&fxContext?.state==='running';
+}
+function updateMusicButton(){
+  const button=$('#music'),on=musicEngaged(),retry=data.music&&music.failed;
+  const label=retry?'Повторить загрузку':on?'Выключить музыку':'Включить музыку';
+  button.innerHTML=icon(retry?'repeat':on?'music':'mute')+'<span>'+label+'</span>';
+  button.setAttribute('aria-label',label);
+  button.title=label;
+}
 function setSound(gesture=false){
   if(gesture)soundStarted=true;
-  $('#music').innerHTML=icon(data.music?'music':'mute');
-  $('#music').setAttribute('aria-pressed',String(data.music));
   const audible=soundStarted&&!document.hidden&&(data.music||effectsOn());
-  if(audible){try{unlock()}catch{return}}
-  if(!fxContext)return;
-  master.gain.value=audible?1:0;
-  syncAudio();
-  if(!audible)fxContext.suspend().catch(()=>{});
+  if(audible){
+    // Opt into media playback where the browser exposes an audio session.
+    if(gesture&&data.music&&navigator.audioSession){
+      try{navigator.audioSession.type='playback'}catch{}
+    }
+    try{unlock()}catch{updateMusicButton();return}
+    if(gesture&&music.failed)music.select('');
+  }
+  if(fxContext){
+    master.gain.value=audible?1:0;
+    syncAudio();
+    if(!audible)fxContext.suspend().catch(()=>{});
+  }
+  updateMusicButton();
 }
 function envelope(source,input,delay,duration,level,attack){
   const t=fxContext.currentTime+delay, gain=fxContext.createGain();
