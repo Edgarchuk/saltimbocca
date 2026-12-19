@@ -23,7 +23,7 @@ const shots={
   rivals:[[1,'bella']],missing:[[1,'guzel'],[5,'']],arrivals:[[1,'edgar amina adelina']],
   exam:[[1,'nastya','campus'],[3,'']],four:[[1,''],[4,'resident','campus'],[6,'']],
   own:[[1,'kamila']],admit:[[1,'nastya']],
-  seven:[[1,'amina liza nastya'],[7,'amina kamila edgar'],[10,'edgar liza']],
+  seven:[[1,'amina liza nastya'],[7,'amina kamila edgar'],[10,'liza nastya']],
   unwrap:[[1,''],[2,'nastya edgar liza','campus'],[6,''],[9,'nastya edgar liza','campus'],[13,''],[15,'kamila','campus'],[16,''],[18,'amina edgar','campus']],
   results:[[1,''],[6,'amina kamila','campus'],[10,'']],
   congratulate:[[1,'kamila amina nastya'],[5,'liza amina'],[7,'edgar adelina amina']],
