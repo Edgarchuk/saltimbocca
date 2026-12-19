@@ -29,9 +29,13 @@ function lessons({at,done,f}){
   if(at('giveSeat',4))items.push(['16 декабря · 09:00','Освободил место и записался на пересдачу.']);
   if(at('secondPaper',5))items.push(['Пересдача',`${f.myChair?82:76} из ста. Теперь допуск мой.`]);
   if(done('oneWatch')||done('swapStool'))items.push(['Тренажёр','На чтение дают полминуты из общих девяноста секунд.']);
-  if(at('lateNote'))items.push(['Кафедра','Снялся перед началом практики. Жду звонка насчёт пересдачи.']);
+  if(at('lateNote'))items.push(['Кафедра',at('facultyCall',1)?'Снялся перед практикой. Перезвонили, назначили пересдачу.':'Снялся перед началом практики. Жду звонка насчёт пересдачи.']);
   if(at('fifthLine'))items.push(['Пятое место','Увидел своё имя под четвёртой строчкой.']);
   if(at('sixthPlace'))items.push(['Шестое место','Экзамен будем сдавать вместе с Эдгаром.']);
+  if(at('returnMark',2))items.push(['Объяснительная','Рассказал на кафедре про ответы. От пятёрки отказался.']);
+  if(at('acceptMark'))items.push(['Автомат','Расписался за пятёрку. Олег знает, откуда у меня девяносто шесть.']);
+  if(at('facultyCall',1)||done('returnMark'))items.push(['22 декабря · 09:00',at('writtenAgain',1)?'79 из ста. В пятницу сдаю со всеми.':'Ещё один тест. Нужно набрать шестьдесят.']);
+  if(at('oralExam',2))items.push(['Экзамен · 25 декабря',done('oralExam')?'Четвёрка. За подписью пришлось вернуться.':'Сдал на четыре. Теперь найти своих.']);
   return items.reverse();
 }
 const appointments=[
@@ -76,6 +80,10 @@ function meetings({at,done,f,today}){
   if(f.noFlash)rows.push({day:19,name:'Настя',label:'У фотобудки',status:'Встретились'});
   if(f.firstPrint&&f.returnBook)rows.push({day:19,name:'Амина',label:'Передать книжку',status:'Встретились'});
   if(done('saturdayFive'))rows.push({day:19,name:'Амина',label:'Набережная · 17:00',status:f.returnBook?'Встретились':'Договорились'});
+  const name=herName(f);
+  if(name&&f.sayYes)rows.push({day:31,name,label:holidayTime[name],status:f[newYearDate(f)]?'Встретились':'Договорились'});
+  if(name&&at('askEverybody',2))rows.push({day:31,name,label:'До прихода друзей · 20:00',status:f.getTogether?'Встретились':'Договорились'});
+  if(name&&at('myOwnPlans',4))rows.push({day:31,name,label:'Позвонить в полночь',status:'Встретимся 1 января'});
   return rows;
 }
 function agenda(book,focusToday=false){
@@ -93,7 +101,12 @@ function agenda(book,focusToday=false){
   if(f.workshop||f.cheatSheet||f.breakTime)add(13,f.workshop?'Общий разбор':f.cheatSheet?'Шпаргалка для своих':'Перерыв с друзьями');
   if(done('admit')||at('giveSeat',4))add(16,at('secondPaper',5)?'Пересдача · допуск получен':at('tuesdayPlans',1)||at('giveSeat',4)?'Пересдача · 09:00':'Пересдача');
   if(at('keepSeat',1)||done('joinedAgain'))add(17,'Практикум · после 16:00');
-  if(f.lateNote)add(21,'Жду звонка с кафедры');
+  if(f.lateNote)add(21,at('facultyCall',1)?'Перезвонили с кафедры':'Жду звонка с кафедры');
+  if(at('facultyCall',1)||done('returnMark'))add(22,at('writtenAgain',1)?'Пересдача · 79 баллов':'Пересдача · 09:00');
+  if(f.acceptMark)add(21,'Пятёрка автоматом');
+  if(f.sixthPlace||f.firstListener||f.heldDoor||at('writtenAgain',1))add(25,at('oralExam',2)?'Экзамен · 4':'Экзамен по ФТМ');
+  if(f.getTogether||done('askEverybody'))add(31,'У меня дома · 21:00');
+  if(f.atHome||done('myOwnPlans'))add(31,'Тихий вечер дома');
   for(const {day,label,name,status} of meetings(book))add(day,`${label} · ${name}<small>${status}</small>`);
   const sorted=[...days].sort(([a],[b])=>a-b);
   const list=entries=>entries.map(([day,rows])=>`<li ${day===today?'aria-current="date"':''}><b>${['Пн','Вт','Ср','Чт','Пт','Сб','Вс'][day%7]} ${day}</b><span>${rows.join('<br>')}</span></li>`).join('');
@@ -103,6 +116,7 @@ function agenda(book,focusToday=false){
   return upcoming+(past?`<li class="pastDays"><details><summary>Прошедшие дни</summary><ol class="agenda">${past}</ol></details></li>`:'');
 }
 const firstNotes={
+  Олег:'Я бы на его месте всё время смотрел, кто там передо мной десятый.',
   Настя:'Ещё глаза не открыл, а мы с Настей уже что-то делим. Спросить бы сначала, что именно.',
   Амина:'Проверяю карманы. С Аминой я иногда последний узнаю, что у меня там лежит.',
   Камила:'С Камилой мы и на лестнице успеваем наговорить на целую пару.',
@@ -119,6 +133,15 @@ const firstNotes={
 };
 // Personal notes unlock on a specific line, never just on entering a scene.
 const memories=[
+  ['Олег','windowPact',5,'Я ему предложил ещё раз пройти. Даже не подумал, что первого раза у него не было.'],
+  ['Олег','noExam',5,'Вместо рукопожатия мне досталась куртка. А я и этого боялся.'],
+  ['Олег','firstQuestion',5,'Всё-таки дозвонился. Сижу и разбираю его почерк на просвет.'],
+  ['Амина','snowPage',6,'Амина оставила страницу пустой. Буду знать, где искать нас двоих.'],
+  ['Аделина','duetForTwo',6,'Если бы я знал, что будет, когда захлопаю, я бы ещё и на руки сел.'],
+  ['Настя','outtake',5,'Она уже знала, что я скажу. А я вот до сих пор не придумал.'],
+  ['Камила','houseKey',6,'Надо было мне самому выйти знакомиться. Хотя тогда бы мы не поели вдвоём в коридоре.'],
+  ['Белла','oneWay',4,'Теперь знаю, чем Белла во втором классе запирала свой стол. До остальных ключей ещё дойдём.'],
+  ['Эдгар','turnip',6,'Пятилетний Эдгар вытянул утренник без меня. Хорошо, что мы его досняли.'],
   ['Настя','corridor',3,'Узнал свой конспект по серёжкам профессора. Хорошо, что Настя ещё не видела второй том.'],
   ['Амина','token',17,'Когда Амина снова протянула мне сумку, я снял оба наушника.'],
   ['Камила','token',16,'Чуть не женился, пока слушал музыку. Камиле я теперь на автомате не киваю.'],
@@ -199,6 +222,8 @@ function diary(){
   }
   function word(name,text){people.get(name)?.words.push(text)}
   for(const m of meetings(book))word(m.name,`${m.label} · ${m.day} декабря. ${m.status}.`);
+  if(at('myOwnPlans',3))word(herName(f),'На первое января место выбираю я.');
+  if(at('answerTone',3))word('Белла','Обещал забрать её в восемь утра первого января.');
   if(f.promise)word('Настя',f.variant||f.writeSolo?'Обещал поделиться. Своим ответы к тесту так и не отправил.':at('night',2)?'Обещал прислать ответы. А Белла просит их никому не давать.':f.rollCall?'Общий файл переслал. Обещал делиться и дальше.':'Обещал скинуть ответы всем, если получу первым.');
   if(f.plan)word('Настя',f.workshop?'Собрались на созвоне, как я обещал.':f.cheatSheet?'Вместо встречи собрали шпаргалку.':f.breakTime?'Разбор я так и не устроил.':'Предложил собраться и разобраться вместе.');
   if(at('excuse',3))word('Комендантша',at('emptyHall',3)?'Вернул ключ.':'Сразу принести ключ обратно.');

@@ -1,6 +1,6 @@
 'use strict';
 // Snow is scenery: never put it in front of a portrait or a finished illustration.
-const outdoor=new Set(['snow','backGate','quay','rink']);
+const outdoor=new Set(['homeLights','shiftGate','snow','backGate','quay','rink']);
 const castNames={
   Амина:'amina',Аделина:'adelina',Настя:'nastya',Камила:'kamila',Белла:'bella',Эдгар:'edgar',Лиза:'liza',
   Милана:'milana',Гузель:'guzel',Комендантша:'warden','Зоя Павловна':'zoya',Гардеробщица:'zoya',

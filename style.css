@@ -224,7 +224,11 @@ legend{font-size:14px;font-weight:700;color:#ffdedc;margin:0 0 9px}
 #panel>button.plain{width:100%;color:#ffc7d4}
 .clean :is(header,#page,.shade,#flakes){visibility:hidden}
 /* Keep both photos of the ticket above the choices and below the date. */
-.reading #picture[data-art=ticket]{transform:none}
+.reading #picture[data-art=ticket],
+.reading #picture:is([data-art=aminaPage],[data-art=adelinaChord],[data-art=nastyaTake],[data-art=kamilaHome],[data-art=bellaKeys]){transform:none}
+@media (orientation:landscape) and (max-height:520px){
+ #picture:is([data-art=aminaPage],[data-art=adelinaChord],[data-art=nastyaTake],[data-art=kamilaHome],[data-art=bellaKeys]) img{object-position:center 19%}
+}
 @media (orientation:landscape) and (max-height:520px){
  #picture[data-art=ticket] img{object-position:center 7%}
 }

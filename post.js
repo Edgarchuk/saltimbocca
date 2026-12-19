@@ -83,6 +83,8 @@ const windowsOfTime={
 };
 function stamp([id,i]){
   const s=scenes[id];
+  if(s.chime!=null&&i>=s.chime)return '23:59';
+  if(id==='firstQuestion'&&i>=5)return '19:17';
   if(id==='inside'&&i>=3)return '09:03';
   if(id==='atTheDoor'&&i>=4)return '08:45';
   if(id==='secondPaper'&&i>=3)return '09:46';
@@ -94,7 +96,9 @@ function stamp([id,i]){
   return s.place.match(/\d\d:\d\d/)?.[0]||'';
 }
 function placeAt(entry){
-  return scenes[entry[0]].place.replace(/\d\d:\d\d/,stamp(entry));
+  const s=scenes[entry[0]];
+  if(s.chime!=null&&entry[1]>=s.chime)return 'За минуту до полуночи · 23:59';
+  return s.place.replace(/\d\d:\d\d/,stamp(entry));
 }
 // Replay at each event's own prefix, including optional actions on that same
 // line. Never derive an earlier message from current flags or the global album.

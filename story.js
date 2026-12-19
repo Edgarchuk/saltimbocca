@@ -16,7 +16,9 @@ const album = {
   shop:'Канцтовары', cinemaHall:'Кинобудка',
   noon:'До обеда', lastRow:'Пустая аудитория', landingArch:'За дверью включают микрофон',
   teaRoom:'Чай с лимоном', backGate:'Длинной дорогой', wings:'Последний куплет',
-  ninety:'Полторы минуты', ticket:'Билет № 5'
+  ninety:'Полторы минуты', ticket:'Билет № 5', littleTown:'Улица на двоих', brass:'Звонок с последней пары', salute:'За минуту до полуночи',
+  recital:'Первый ряд', redSeats:'Седьмой дубль', vestibuleNY:'У Камилы в прихожей', homeLights:'Инструкция у домофона', shiftGate:'Семь вечера', aminaPage:'Чистая страница',
+  windowTable:'Семь стульев', adelinaChord:'Ещё раз с начала', nastyaTake:'Пока я поворачивался', kamilaHome:'До прихода родителей', bellaKeys:'Восемь ключей'
 };
 const endings = {
   draw:'Второй портрет', skate:'Ещё один круг', cat:'До конечной', tea:'Вместо библиотеки',

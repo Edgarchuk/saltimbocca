@@ -7,22 +7,22 @@ const tracks={
 // Events, not speakers: the sketchbook, record shop, photo strip, supper,
 // tram ride and Edgar's increasingly dubious supporting evidence.
 const cues={
-  watercolour:'returnBook saturdayFive lastMinute listenThrough callLater heldDoor firstListener draw margin firstCopy circulation studio firstPrint',
-  flip:'leftSkate simulator oneWatch swapStool listen turntable encore piano sideB',
-  detour:'fifthTicket noFlash windowSeat teaAgain develop keepTwo noticeboard trees star cinema credits',
-  forks:'cakeTomorrow twoCrumbs keptWord unsteadyChair cafe more crumbs table forks apron onion batch kitchen doorbell',
-  terminus:'runningWater askMilana tellNow stillHere trackTwo twoStops writeAsPromised rideAlong oneEar transfer loopLine recording',
-  exhibit:'twoChairs otherChair clubTomorrow loan practiceDoor eleventh sixthPlace assistant walkHome brothers cashier gameNight doubles',
-  lunch:'twoMinutes token lastDesk tin confidence goodLuck unwrap bench rollCall mission wakeCall soloAlarm spin storage sundayChat workshop cheatSheet breakTime attendance neighbor arrivals buffet seven congratulate corridor mandarin lunch print copies notice cards duo club together stayIn openHouse',
-  lights:'drawing aigul ride scarf meet honest aWalk dWalk skate cat tea vestibule pickup shift',
-  paper:'thirdLine keepSeat giveSeat paperAgain secondPaper candidate ownUp lateNote inside readBoth byHeart fiveNames variant split noDeal four writeSolo results halfTruth trust forwarded comeClean night call saved exam key admit lie alone'
+  watercolour:'paperCity snowCat littleBell snowPage returnBook saturdayFive lastMinute listenThrough callLater heldDoor firstListener draw margin firstCopy circulation studio firstPrint',
+  flip:'oneSeat eyesShut fourHands duetForTwo leftSkate simulator oneWatch swapStool listen turntable encore piano sideB',
+  detour:'takeSeven firstWord behindCamera outtake fifthTicket noFlash windowSeat teaAgain develop keepTwo noticeboard trees star cinema credits',
+  forks:'guestList formalGuest goFirst houseKey cakeTomorrow twoCrumbs keptWord unsteadyChair cafe more crumbs table forks apron onion batch kitchen doorbell',
+  terminus:'routeHome anotherStop answerTone oneWay facultyCall onTheLanding runningWater askMilana tellNow stillHere trackTwo twoStops writeAsPromised rideAlong oneEar transfer loopLine recording',
+  exhibit:'firstQuestion familyReel turnip twoChairs otherChair clubTomorrow loan practiceDoor eleventh sixthPlace assistant walkHome brothers cashier gameNight doubles',
+  lunch:'theLastBell lostGlove oralExam noExam twoMinutes token lastDesk tin confidence goodLuck unwrap bench rollCall mission wakeCall soloAlarm spin storage sundayChat workshop cheatSheet breakTime attendance neighbor arrivals buffet seven congratulate corridor mandarin lunch print copies notice cards duo club together stayIn openHouse',
+  lights:'getTogether longTable tuneIn radioRoom afterCredits drawing aigul ride scarf meet honest aWalk dWalk skate cat tea vestibule pickup shift',
+  paper:'windowPact acceptMark returnMark writtenAgain thirdLine keepSeat giveSeat paperAgain secondPaper candidate ownUp lateNote inside readBoth byHeart fiveNames variant split noDeal four writeSolo results halfTruth trust forwarded comeClean night call saved exam key admit lie alone'
 };
 function theme(id){return Object.keys(cues).find(k=>cues[k].split(' ').includes(id))||'december'}
 function ambience(id,i){
-  if(['corridor','token','bench','congratulate','landing','key','halfTruth','admit'].includes(id))return 'hallway';
-  if(['toStop','stop','free','aWalk','dWalk'].includes(id))return 'flurry';
+  if(['windowPact','firstQuestion','lostGlove','oralExam','noExam','corridor','token','bench','congratulate','landing','key','halfTruth','admit'].includes(id))return 'hallway';
+  if(['guestList','formalGuest','goFirst','routeHome','anotherStop','answerTone','oneWay','paperCity','snowCat','littleBell','snowPage','toStop','stop','free','aWalk','dWalk'].includes(id))return 'flurry';
   if(['ride','scarf','quiz','cat','rideAlong','transfer','oneEar'].includes(id))return 'wheels';
-  if(['cafe','more','crumbs','table','forks'].includes(id))return 'cups';
+  if(['theLastBell','cafe','more','crumbs','table','forks'].includes(id))return 'cups';
   // September, heard only while Kamila remembers getting caught in the rain.
   if(id==='kitchen'&&i===2)return 'glass';
   return '';
